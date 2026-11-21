@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tchaikop의 AX 도전기</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+    <div th:replace="~{fragments/header :: headerFragment}"></div>
+
+    <main class="main-content">
+        <section class="hero-section">
+            <div class="container hero-grid">
+                <div class="hero-text-col">
+                    <span class="badge-tag">ONGOING ARCHIVE // 28-WEEK AX TRACK</span>
+                    <h1 class="hero-title">
+                        Tchaikop의<br>
+                        <span class="highlight">AX 도전기</span>
+                    </h1>
+                    <p class="hero-subtitle">
+                        코드를 읽고, 시스템을 설계하며, AI와 함께 사고하는 과정을 기록합니다.<br>
+                        기초 언어부터 엔터프라이즈 백엔드, 그리고 AI 모델 서빙까지 실시간으로 부딪히며 쌓아 올리는 기술 아카이브입니다.
+                    </p>
+
+                    <div class="shorts-card">
+                        <div class="shorts-header">
+                            <span class="live-dot"></span>
+                            <span class="shorts-label">FEATURED LOG // SHORTS</span>
+                        </div>
+                        <div class="shorts-frame-wrap">
+                            <iframe 
+                                src="https://www.youtube.com/embed/mSeQO1Utax0" 
+                                title="Tchaikop AX Shorts"
+                                frameborder="0" 
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
+                                allowfullscreen>
+                            </iframe>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="hero-visual-col">
+                    <div class="visual-frame">
+                        <img th:src="@{/img/Tchaikop01.png}" alt="Tchaikop 개발 및 학습 현장" class="hero-img">
+                        <div class="visual-caption">
+                            <span class="caption-code">FIG 01.</span>
+                            <span>28주 생존 프로젝트 — Spring Boot &amp; AI 아키텍처 실전 구현 중</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 핵심 Body: 스위스 모더니즘 타이포그래피 10대 교과목 (2 Rows x 5 Columns) -->
+        <section class="books-section">
+            <div class="container">
+                <div class="section-header">
+                    <span class="section-num">CURRICULUM ARCHIVE // 10 SUBJECTS</span>
+                    <h2 class="section-title">10대 핵심 교과목</h2>
+                </div>
+
+                <div class="books-grid-5x2">
+                    <a th:href="@{/curriculum#subject-1}" class="typo-card">
+                        <div class="typo-top">
+                            <span class="typo-no">01</span>
+                            <span class="typo-tag">WEB SERVER</span>
+                        </div>
+                        <div class="typo-body">
+                            <div class="typo-en">JSP &amp;<br>SPRING</div>
+                            <h3 class="typo-ko">JSP &amp; Spring</h3>
+                        </div>
+                        <div class="typo-foot">INDEX &rarr;</div>
+                    </a>
+
+                    <a th:href="@{/curriculum#subject-2}" class="typo-card">
+                        <div class="typo-top">
+                            <span class="typo-no">02</span>
+                            <span class="typo-tag">FRONTEND</span>
+                        </div>
+                        <div class="typo-body">
+                            <div class="typo-en">REACT<br>TS</div>
+                            <h3 class="typo-ko">React</h3>
+                        </div>
+                        <div class="typo-foot">INDEX &rarr;</div>
+                    </a>
+
+                    <a th:href="@{/curriculum#subject-3}" class="typo-card accent-card">
+                        <div class="typo-top">
+                            <span class="typo-no">03</span>
+                            <span class="typo-tag">CLOUD &amp; BACKEND</span>
+                        </div>
+                        <div class="typo-body">
+                            <div class="typo-en">SPRING BOOT<br>&amp; AWS</div>
+                            <h3 class="typo-ko">Spring Boot &amp; AWS</h3>
+                        </div>
+                        <div class="typo-foot">INDEX &rarr;</div>
+                    </a>
+
+                    <a th:href="@{/curriculum#subject-4}" class="typo-card">
+                        <div class="typo-top">
+                            <span class="typo-no">04</span>
+                            <span class="typo-tag">ARTIFICIAL INTEL</span>
+                        </div>
+                        <div class="typo-body">
+                            <div class="typo-en">ML &amp;<br>DEEP LEARNING</div>
+                            <h3 class="typo-ko">머신러닝 &amp; 딥러닝</h3>
+                        </div>
+                        <div class="typo-foot">INDEX &rarr;</div>
+                    </a>
+
+                    <a th:href="@{/curriculum#subject-5}" class="typo-card">
+                        <div class="typo-top">
+                            <span class="typo-no">05</span>
+                            <span class="typo-tag">OS &amp; NETWORK</span>
+                        </div>
+                        <div class="typo-body">
+                            <div class="typo-en">UBUNTU<br>LINUX</div>
+                            <h3 class="typo-ko">우분투 리눅스</h3>
+                        </div>
+                        <div class="typo-foot">INDEX &rarr;</div>
+                    </a>
+
+                    <a th:href="@{/curriculum#subject-6}" class="typo-card">
+                        <div class="typo-top">
+                            <span class="typo-no">06</span>
+                            <span class="typo-tag">DATABASE</span>
+                        </div>
+                        <div class="typo-body">
+                            <div class="typo-en">ORACLE<br>DB 26ai</div>
+                            <h3 class="typo-ko">Oracle DB</h3>
+                        </div>
+                        <div class="typo-foot">INDEX &rarr;</div>
+                    </a>
+
+                    <a th:href="@{/curriculum#subject-7}" class="typo-card">
+                        <div class="typo-top">
+                            <span class="typo-no">07</span>
+                            <span class="typo-tag">DATA SCIENCE</span>
+                        </div>
+                        <div class="typo-body">
+                            <div class="typo-en">PYTHON<br>ANALYTICS</div>
+                            <h3 class="typo-ko">파이썬 데이터 분석</h3>
+                        </div>
+                        <div class="typo-foot">INDEX &rarr;</div>
+                    </a>
+
+                    <a th:href="@{/curriculum#subject-8}" class="typo-card">
+                        <div class="typo-top">
+                            <span class="typo-no">08</span>
+                            <span class="typo-tag">MOBILE APP</span>
+                        </div>
+                        <div class="typo-body">
+                            <div class="typo-en">ANDROID<br>STUDIO</div>
+                            <h3 class="typo-ko">안드로이드</h3>
+                        </div>
+                        <div class="typo-foot">INDEX &rarr;</div>
+                    </a>
+
+                    <a th:href="@{/curriculum#subject-9}" class="typo-card">
+                        <div class="typo-top">
+                            <span class="typo-no">09</span>
+                            <span class="typo-tag">INTERACTIVE UI</span>
+                        </div>
+                        <div class="typo-body">
+                            <div class="typo-en">HTML · CSS<br>JAVASCRIPT</div>
+                            <h3 class="typo-ko">HTML · CSS · JS</h3>
+                        </div>
+                        <div class="typo-foot">INDEX &rarr;</div>
+                    </a>
+
+                    <a th:href="@{/curriculum#subject-10}" class="typo-card dark-card">
+                        <div class="typo-top">
+                            <span class="typo-no">10</span>
+                            <span class="typo-tag">CORE LANGUAGE</span>
+                        </div>
+                        <div class="typo-body">
+                            <div class="typo-en">JAVA<br>SE 17+</div>
+                            <h3 class="typo-ko">Java</h3>
+                        </div>
+                        <div class="typo-foot">INDEX &rarr;</div>
+                    </a>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div th:replace="~{fragments/footer :: footerFragment}"></div>
+</body>
+</html>

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<div th:fragment="headerFragment">
+    <div id="scroll-progress" class="scroll-progress"></div>
+
+    <header class="site-header">
+        <div class="container header-inner">
+            <div class="header-left">
+                <button type="button" id="drawerOpenBtn" class="drawer-trigger" aria-label="10개 교과목 메뉴 열기">
+                    <span class="hamburger-icon">☰</span>
+                    <span class="trigger-text">10개 교과목</span>
+                </button>
+                <a th:href="@{/}" class="brand-logo">
+                    Tchaikop<span class="accent-dot">.</span>AX
+                </a>
+                <button type="button" id="smartBackBtn" class="back-btn" style="display: none;">
+                    &larr; 이전으로
+                </button>
+            </div>
+
+            <nav class="main-nav">
+                <a th:href="@{/}" class="nav-link">홈</a>
+                <a th:href="@{/curriculum}" class="nav-link">과정 소개</a>
+                <a th:href="@{/question/list}" class="nav-link">게시판</a>
+                <span class="nav-divider"></span>
+
+                <th:block sec:authorize="isAnonymous()">
+                    <a th:href="@{/user/signup}" class="nav-link">회원가입</a>
+                    <a th:href="@{/user/login}" class="nav-link nav-btn">로그인</a>
+                </th:block>
+
+                <th:block sec:authorize="isAuthenticated()">
+                    <span class="nav-link" style="font-weight: 700;">
+                        <span sec:authentication="name">사용자</span>
+                        <span sec:authorize="hasRole('ROLE_ADMIN')" style="margin-left: 4px; padding: 2px 6px; font-size: 0.72rem; background-color: var(--accent-color, #E11D48); color: #FFFFFF;">ADMIN</span>
+                        <span sec:authorize="hasRole('ROLE_USER') and !hasRole('ROLE_ADMIN')" style="margin-left: 4px; padding: 2px 6px; font-size: 0.72rem; border: 1px solid currentColor;">USER</span>
+                    </span>
+                    <form th:action="@{/user/logout}" method="post" style="display: inline;">
+                        <button type="submit" class="nav-link nav-btn" style="cursor: pointer; font-family: inherit;">로그아웃</button>
+                    </form>
+                </th:block>
+
+                <button type="button" id="themeToggleBtn" class="theme-toggle" title="테마 전환">◐</button>
+            </nav>
+        </div>
+    </header>
+
+    <div id="drawerBackdrop" class="drawer-backdrop"></div>
+    <aside id="subjectDrawer" class="subject-drawer" aria-hidden="true">
+        <div class="drawer-header">
+            <div>
+                <span class="drawer-sub">CURRICULUM INDEX</span>
+                <h2 class="drawer-title">10개 핵심 교과목</h2>
+            </div>
+            <button type="button" id="drawerCloseBtn" class="drawer-close">&times;</button>
+        </div>
+        <ul class="drawer-list">
+            <li><a th:href="@{/curriculum#subject-1}"><span>01</span> JSP &amp; Spring</a></li>
+            <li><a th:href="@{/curriculum#subject-2}"><span>02</span> React</a></li>
+            <li><a th:href="@{/curriculum#subject-3}"><span>03</span> Spring Boot &amp; AWS</a></li>
+            <li><a th:href="@{/curriculum#subject-4}"><span>04</span> 머신러닝 &amp; 딥러닝</a></li>
+            <li><a th:href="@{/curriculum#subject-5}"><span>05</span> 우분투 리눅스</a></li>
+            <li><a th:href="@{/curriculum#subject-6}"><span>06</span> Oracle DB</a></li>
+            <li><a th:href="@{/curriculum#subject-7}"><span>07</span> 파이썬 데이터 분석</a></li>
+            <li><a th:href="@{/curriculum#subject-8}"><span>08</span> 안드로이드</a></li>
+            <li><a th:href="@{/curriculum#subject-9}"><span>09</span> HTML · CSS · JS</a></li>
+            <li><a th:href="@{/curriculum#subject-10}"><span>10</span> Java</a></li>
+        </ul>
+    </aside>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const drawer = document.getElementById('subjectDrawer');
+            const backdrop = document.getElementById('drawerBackdrop');
+            const openBtn = document.getElementById('drawerOpenBtn');
+            const closeBtn = document.getElementById('drawerCloseBtn');
+
+            const toggleDrawer = (open) => {
+                drawer.classList.toggle('is-open', open);
+                backdrop.classList.toggle('is-open', open);
+                drawer.setAttribute('aria-hidden', !open);
+            };
+            openBtn?.addEventListener('click', () => toggleDrawer(true));
+            closeBtn?.addEventListener('click', () => toggleDrawer(false));
+            backdrop?.addEventListener('click', () => toggleDrawer(false));
+
+            const backBtn = document.getElementById('smartBackBtn');
+            if (backBtn && window.location.pathname !== '/') {
+                backBtn.style.display = 'inline-flex';
+                backBtn.addEventListener('click', () => {
+                    if (window.history.length > 1) {
+                        window.history.back();
+                    } else {
+                        window.location.href = '/';
+                    }
+                });
+            }
+
+            const progressBar = document.getElementById('scroll-progress');
+            window.addEventListener('scroll', () => {
+                const scrollTop = document.documentElement.scrollTop;
+                const docHeight = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+                const scrolled = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
+                if (progressBar) progressBar.style.width = scrolled + '%';
+            });
+
+            const themeBtn = document.getElementById('themeToggleBtn');
+            if (localStorage.getItem('tchaikop-theme') === 'dark') {
+                document.body.classList.add('dark-mode');
+            }
+            themeBtn?.addEventListener('click', () => {
+                document.body.classList.toggle('dark-mode');
+                const isDark = document.body.classList.contains('dark-mode');
+                localStorage.setItem('tchaikop-theme', isDark ? 'dark' : 'light');
+            });
+        });
+    </script>
+</div>
+</html>

@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>과정 소개 — Tchaikop의 AX 도전기</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+    <div th:replace="~{fragments/header :: headerFragment}"></div>
+
+    <main class="main-content">
+        <!-- 제니 가이드 & 28주 커리큘럼 인트로 -->
+        <section class="curr-hero">
+            <div class="container curr-hero-grid">
+                <div class="curr-guide-visual">
+                    <div class="visual-frame">
+                        <img th:src="@{/img/안내양제니.png}" alt="커리큘럼 안내양 제니" class="hero-img">
+                        <div class="visual-caption">
+                            <span class="caption-code">GUIDE // JENNY</span>
+                            <span>28주 AX 통합 커리큘럼 전담 아키텍처 가이드</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="curr-guide-text">
+                    <span class="badge-tag">28-WEEK MASTER ROADMAP</span>
+                    <h1 class="hero-title">
+                        기초 언어부터<br>
+                        <span class="highlight">AI 시스템 배포까지</span>
+                    </h1>
+                    <p class="hero-subtitle">
+                        "안녕하세요, 차이콥 아카이브의 안내를 맡은 제니입니다. 본 과정은 단순 문법 암기를 넘어 클라이언트, 엔터프라이즈 백엔드, 데이터베이스, 그리고 파이썬 기반 AI 모델 서빙까지 10대 핵심 교과목을 통해 실전 아키텍처를 완성하는 28주 집중 트랙입니다."
+                    </p>
+
+                    <!-- 3단계 트랙 요약 -->
+                    <div class="track-steps">
+                        <div class="track-step">
+                            <span class="step-badge">PHASE 01</span>
+                            <strong>코어 언어 &amp; UI/UX 설계</strong>
+                            <p>Java SE 17+, HTML5/CSS3/JS, React TypeScript, Android 모바일 클라이언트 구축</p>
+                        </div>
+                        <div class="track-step">
+                            <span class="step-badge">PHASE 02</span>
+                            <strong>엔터프라이즈 백엔드 &amp; 데이터</strong>
+                            <p>JSP/Servlet, Spring Boot, JPA, Oracle DB 26ai 설계 및 리눅스 서버 운영</p>
+                        </div>
+                        <div class="track-step">
+                            <span class="step-badge">PHASE 03</span>
+                            <strong>AI 데이터 사이언스 &amp; 클라우드</strong>
+                            <p>파이썬 데이터 분석, 머신러닝·딥러닝 모델링 및 AWS 무중단 인프라 배포</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 10대 핵심 교과목 상세 안내 (단일 페이지 통합 아카이브) -->
+        <section class="subjects-detail-section">
+            <div class="container">
+                <div class="section-header">
+                    <span class="section-num">SYLLABUS // 01 — 10</span>
+                    <h2 class="section-title">10대 핵심 교과목 상세 가이드</h2>
+                </div>
+
+                <div class="subject-detail-list">
+                    <article id="subject-1" class="subject-item">
+                        <div class="subject-idx">01</div>
+                        <div class="subject-info">
+                            <span class="subject-cat">WEB SERVER // MVC ARCHITECTURE</span>
+                            <h3>JSP &amp; Spring Framework</h3>
+                            <p>서블릿(Servlet)과 JSP의 생명주기를 이해하고, MVC 패턴을 직접 구현하며 웹 애플리케이션의 동작 원리를 체득합니다. 이후 Spring Framework의 제어의 역전(IoC)과 의존성 주입(DI)으로 넘어가는 가교 역할을 수행합니다.</p>
+                            <div class="subject-tags">
+                                <span>Servlet/JSP</span><span>JSTL/EL</span><span>MVC2</span><span>Spring Core</span>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article id="subject-2" class="subject-item">
+                        <div class="subject-idx">02</div>
+                        <div class="subject-info">
+                            <span class="subject-cat">FRONTEND // SINGLE PAGE APPLICATION</span>
+                            <h3>React &amp; TypeScript</h3>
+                            <p>컴포넌트 기반 아키텍처와 상태 관리(Hooks, Redux)를 익히고, TypeScript의 정적 타입 시스템을 결합해 대규모 프론트엔드 애플리케이션의 안정성과 유지보수성을 극대화합니다.</p>
+                            <div class="subject-tags">
+                                <span>React</span><span>TypeScript</span><span>SPA</span><span>REST API 연동</span>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article id="subject-3" class="subject-item">
+                        <div class="subject-idx">03</div>
+                        <div class="subject-info">
+                            <span class="subject-cat">CLOUD &amp; BACKEND // ENTERPRISE WEB</span>
+                            <h3>Spring Boot &amp; AWS</h3>
+                            <p>Spring Boot와 JPA(Hibernate)를 활용해 도메인 중심의 백엔드 API와 웹 서비스를 구축하고, JUnit 테스트 코드 검증을 거쳐 AWS 클라우드 인프라 환경에 무중단 배포하는 실전 파이프라인을 완성합니다.</p>
+                            <div class="subject-tags">
+                                <span>Spring Boot</span><span>Spring Data JPA</span><span>JUnit</span><span>AWS EC2/RDS</span>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article id="subject-4" class="subject-item">
+                        <div class="subject-idx">04</div>
+                        <div class="subject-info">
+                            <span class="subject-cat">ARTIFICIAL INTELLIGENCE // MODELING</span>
+                            <h3>머신러닝 &amp; 딥러닝 실전 개발</h3>
+                            <p>웹 크롤링과 데이터 전처리부터 지도·비지도 학습 알고리즘, 신경망 기반 딥러닝 모델의 학습 및 추론 과정까지 파이썬 생태계에서 직접 구현하고 서비스에 접목합니다.</p>
+                            <div class="subject-tags">
+                                <span>Scikit-learn</span><span>Deep Learning</span><span>Crawling</span><span>AI Inference</span>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article id="subject-5" class="subject-item">
+                        <div class="subject-idx">05</div>
+                        <div class="subject-info">
+                            <span class="subject-cat">OS &amp; NETWORK // SERVER INFRASTRUCTURE</span>
+                            <h3>우분투 리눅스 (Ubuntu Linux)</h3>
+                            <p>상용 웹 서버와 AI 연산 서버의 표준 운영체제인 우분투 리눅스의 파일 시스템, 권한 관리, 프로세스 제어, 셸 스크립팅 및 네트워크 방화벽 구성을 실습합니다.</p>
+                            <div class="subject-tags">
+                                <span>Ubuntu</span><span>CLI / Shell</span><span>Process &amp; Network</span><span>Server Ops</span>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article id="subject-6" class="subject-item">
+                        <div class="subject-idx">06</div>
+                        <div class="subject-info">
+                            <span class="subject-cat">DATABASE // RELATIONAL &amp; AI DB</span>
+                            <h3>Oracle Database 26ai</h3>
+                            <p>엔터프라이즈 데이터 모델링(ERD), 정규화, 고성능 SQL 쿼리 튜닝, 트랜잭션 격리 수준과 인덱스 설계를 학습하며 Oracle AI Database 26ai의 최신 기능을 다룹니다.</p>
+                            <div class="subject-tags">
+                                <span>SQL / PL-SQL</span><span>ERD Modeling</span><span>Transaction</span><span>Oracle 26ai</span>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article id="subject-7" class="subject-item">
+                        <div class="subject-idx">07</div>
+                        <div class="subject-info">
+                            <span class="subject-cat">DATA SCIENCE // ANALYTICS</span>
+                            <h3>파이썬 데이터 분석</h3>
+                            <p>현실의 정형·비정형 데이터를 수집해 Pandas와 NumPy로 정제하고, 통계적 인사이트 도출 및 시각화를 통해 데이터 기반 의사결정과 AI 모델 입력 파이프라인을 설계합니다.</p>
+                            <div class="subject-tags">
+                                <span>Python</span><span>Pandas</span><span>NumPy</span><span>Data Visualization</span>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article id="subject-8" class="subject-item">
+                        <div class="subject-idx">08</div>
+                        <div class="subject-info">
+                            <span class="subject-cat">MOBILE CLIENT // NATIVE APP</span>
+                            <h3>안드로이드 프로그래밍</h3>
+                            <p>Android Studio 환경에서 액티비티 생명주기, 레이아웃 설계, 이벤트 처리 및 백엔드 서버와의 비동기 통신을 구현하여 모바일 클라이언트 확장 역량을 확보합니다.</p>
+                            <div class="subject-tags">
+                                <span>Android Studio</span><span>Java Native</span><span>UI Layout</span><span>Mobile Client</span>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article id="subject-9" class="subject-item">
+                        <div class="subject-idx">09</div>
+                        <div class="subject-info">
+                            <span class="subject-cat">INTERACTIVE UI // WEB STANDARDS</span>
+                            <h3>HTML5 · CSS3 · JavaScript</h3>
+                            <p>시맨틱 마크업과 CSS Grid/Flexbox 기반의 반응형 레이아웃, 그리고 바닐라 JavaScript DOM 제어 및 비동기(Fetch/AJAX) 통신으로 동적인 웹 인터페이스를 구축합니다.</p>
+                            <div class="subject-tags">
+                                <span>HTML5</span><span>CSS Grid/Flex</span><span>ES6+ JS</span><span>DOM &amp; Fetch</span>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article id="subject-10" class="subject-item">
+                        <div class="subject-idx">10</div>
+                        <div class="subject-info">
+                            <span class="subject-cat">CORE LANGUAGE // OBJECT-ORIENTED</span>
+                            <h3>Java 프로그래밍 (SE 17+)</h3>
+                            <p>모든 엔터프라이즈 백엔드의 토대가 되는 객체지향 프로그래밍(OOP) 원칙, 컬렉션 프레임워크, 예외 처리, 스트림(Stream) API와 멀티스레딩의 핵심 원리를 탄탄히 다집니다.</p>
+                            <div class="subject-tags">
+                                <span>Java 17+</span><span>OOP Design</span><span>Collections</span><span>Stream &amp; Thread</span>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div th:replace="~{fragments/footer :: footerFragment}"></div>
+</body>
+</html>

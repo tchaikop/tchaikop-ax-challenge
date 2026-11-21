@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>로그인 — Tchaikop.AX</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+    <div th:replace="~{fragments/header :: headerFragment}"></div>
+
+    <main class="main-content board-main">
+        <div class="container" style="max-width: 460px;">
+            <div class="section-header">
+                <span class="section-num">AUTHENTICATION // SIGN IN</span>
+                <h1 class="section-title">로그인</h1>
+            </div>
+
+            <form th:action="@{/user/login}" method="post" class="post-form">
+                <div th:if="${param.error}" style="padding: 12px; background-color: #FEF2F2; border: 1px solid #DC2626; color: #B91C1C; font-size: 0.88rem; font-weight: 600;">
+                    사용자 ID 또는 비밀번호를 확인해 주세요.
+                </div>
+
+                <div class="form-group">
+                    <label for="username">사용자 ID</label>
+                    <input type="text" name="username" id="username" placeholder="아이디 입력" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="password">비밀번호</label>
+                    <input type="password" name="password" id="password" placeholder="비밀번호 입력" required>
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 8px;">로그인</button>
+                <div style="text-align: center; margin-top: 12px; font-size: 0.88rem; color: var(--text-secondary);">
+                    계정이 없으신가요? <a th:href="@{/user/signup}" style="color: var(--accent-color); font-weight: 700;">회원가입</a>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <div th:replace="~{fragments/footer :: footerFragment}"></div>
+</body>
+</html>

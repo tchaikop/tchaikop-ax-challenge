@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>회원가입 — Tchaikop.AX</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+    <div th:replace="~{fragments/header :: headerFragment}"></div>
+
+    <main class="main-content board-main">
+        <div class="container" style="max-width: 480px;">
+            <div class="section-header">
+                <span class="section-num">MEMBERSHIP // REGISTER</span>
+                <h1 class="section-title">회원가입</h1>
+            </div>
+
+            <form th:action="@{/user/signup}" method="post" class="post-form">
+                <div th:if="${errorMsg != null}" th:text="${errorMsg}"
+                     style="padding: 12px; background-color: #FEF2F2; border: 1px solid #DC2626; color: #B91C1C; font-size: 0.88rem; font-weight: 600;">
+                </div>
+
+                <div class="form-group">
+                    <label for="username">사용자 ID</label>
+                    <input type="text" name="username" id="username" placeholder="사용할 아이디 입력 (영문, 숫자)" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="email">이메일</label>
+                    <input type="email" name="email" id="email" placeholder="name@example.com" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="password1">비밀번호</label>
+                    <input type="password" name="password1" id="password1" placeholder="비밀번호 입력" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="password2">비밀번호 확인</label>
+                    <input type="password" name="password2" id="password2" placeholder="비밀번호 다시 입력" required>
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 8px;">가입 완료</button>
+            </form>
+        </div>
+    </main>
+
+    <div th:replace="~{fragments/footer :: footerFragment}"></div>
+</body>
+</html>
