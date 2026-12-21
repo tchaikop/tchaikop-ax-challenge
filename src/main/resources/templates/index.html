@@ -48,6 +48,27 @@
                             <span>28주 생존 프로젝트 — Spring Boot &amp; AI 아키텍처 실전 구현 중</span>
                         </div>
                     </div>
+
+                    <section id="weather-compact" class="wx-card" aria-label="실시간 위치 날씨">
+                        <div class="wx-head">
+                            <div class="wx-loc-wrap">
+                                <span class="wx-loc" data-wx-loc>고양시 일산동구</span>
+                                <button type="button" class="wx-geo-btn" data-wx-geo>정확한 위치 사용</button>
+                            </div>
+                            <div class="wx-tabs" role="tablist">
+                                <button type="button" class="wx-tab is-active" data-wx-tab="temp">기온</button>
+                                <button type="button" class="wx-tab" data-wx-tab="precip">강수</button>
+                                <button type="button" class="wx-tab" data-wx-tab="wind">바람</button>
+                            </div>
+                        </div>
+                        <div class="wx-now">
+                            <span class="wx-icon" data-wx-icon>🌤️</span>
+                            <strong class="wx-temp" data-wx-temp>--°C</strong>
+                            <span class="wx-meta" data-wx-meta>불러오는 중…</span>
+                        </div>
+                        <div class="wx-chart" data-wx-chart></div>
+                        <div class="wx-daily" data-wx-daily></div>
+                    </section>
                 </div>
             </div>
         </section>
@@ -186,5 +207,6 @@
     </main>
 
     <div th:replace="~{fragments/footer :: footerFragment}"></div>
+    <script th:src="@{/js/weather.js}"></script>
 </body>
 </html>
