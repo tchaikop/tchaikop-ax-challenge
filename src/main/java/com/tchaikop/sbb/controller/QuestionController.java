@@ -29,10 +29,24 @@ public class QuestionController {
     @Autowired
     private UserService userService;
 
+    private String normalizeBoard(String board) {
+        return "notice".equalsIgnoreCase(board) ? "notice" : "free";
+    }
+
+    private boolean isAdmin(Authentication authentication) {
+        return authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+    }
+
     @GetMapping("/question/list")
-    public String list(Model model, @RequestParam(value = "page", defaultValue = "0") int page) {
-        Page<Question> paging = this.questionService.getList(page);
+    public String list(Model model,
+                       @RequestParam(value = "page", defaultValue = "0") int page,
+                       @RequestParam(value = "board", defaultValue = "free") String board) {
+        String boardType = normalizeBoard(board);
+        Page<Question> paging = this.questionService.getList(page, boardType);
         model.addAttribute("paging", paging);
+        model.addAttribute("boardType", boardType);
+        model.addAttribute("boardTitle", "notice".equals(boardType) ? "공지사항" : "자유게시판");
         return "question_list";
     }
 
@@ -41,6 +55,9 @@ public class QuestionController {
         Question question = questionService.getQuestion(id);
         if (question != null) {
             model.addAttribute("question", question);
+            String boardType = normalizeBoard(question.getBoardType());
+            model.addAttribute("boardType", boardType);
+            model.addAttribute("boardTitle", "notice".equals(boardType) ? "공지사항" : "자유게시판");
         } else {
             model.addAttribute("errMsg", "선택하신글이 없다");
         }
@@ -49,7 +66,15 @@ public class QuestionController {
 
     @PreAuthorize("isAuthenticated()")
     @GetMapping("/question/create")
-    public String questionCreate() {
+    public String questionCreate(Model model,
+                                 Authentication authentication,
+                                 @RequestParam(value = "board", defaultValue = "free") String board) {
+        String boardType = normalizeBoard(board);
+        if ("notice".equals(boardType) && !isAdmin(authentication)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "공지사항은 관리자만 작성할 수 있습니다.");
+        }
+        model.addAttribute("boardType", boardType);
+        model.addAttribute("boardTitle", "notice".equals(boardType) ? "공지사항" : "자유게시판");
         return "question_form";
     }
 
@@ -57,10 +82,16 @@ public class QuestionController {
     @PostMapping("/question/create")
     public String questionCreate(@RequestParam(value = "subject") String subject,
                                  @RequestParam(value = "content") String content,
-                                 Principal principal) {
+                                 @RequestParam(value = "board", defaultValue = "free") String board,
+                                 Principal principal,
+                                 Authentication authentication) {
+        String boardType = normalizeBoard(board);
+        if ("notice".equals(boardType) && !isAdmin(authentication)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "공지사항은 관리자만 작성할 수 있습니다.");
+        }
         SiteUser siteUser = this.userService.getUser(principal.getName());
-        this.questionService.create(subject, content, siteUser);
-        return "redirect:/question/list";
+        this.questionService.create(subject, content, siteUser, boardType);
+        return "redirect:/question/list?board=" + boardType;
     }
 
     @PreAuthorize("isAuthenticated()")
@@ -70,14 +101,14 @@ public class QuestionController {
         if (question == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "게시글을 찾을 수 없습니다.");
         }
-        boolean isAdmin = authentication.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+        boolean admin = isAdmin(authentication);
         boolean isAuthor = question.getAuthor() != null && question.getAuthor().getUsername().equals(principal.getName());
 
-        if (!isAuthor && !isAdmin) {
+        if (!isAuthor && !admin) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "삭제 권한이 없습니다.");
         }
+        String targetBoard = normalizeBoard(question.getBoardType());
         this.questionService.delete(question);
-        return "redirect:/question/list";
+        return "redirect:/question/list?board=" + targetBoard;
     }
 }
