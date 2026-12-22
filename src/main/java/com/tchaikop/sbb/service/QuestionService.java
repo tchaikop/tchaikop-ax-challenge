@@ -32,17 +32,32 @@ public class QuestionService {
         return this.questionRepository.findAll(pageable);
     }
 
+    public Page<Question> getList(int page, String boardType) {
+        List<Sort.Order> sorts = new ArrayList<>();
+        sorts.add(Sort.Order.desc("createDate"));
+        Pageable pageable = PageRequest.of(page, 10, Sort.by(sorts));
+        if ("notice".equalsIgnoreCase(boardType)) {
+            return this.questionRepository.findByBoardType("notice", pageable);
+        }
+        return this.questionRepository.findByBoardTypeOrBoardTypeIsNull("free", pageable);
+    }
+
     public Question getQuestion(Integer id) {
         Optional<Question> op = questionRepository.findById(id);
         return op.orElse(null);
     }
 
     public void create(String subject, String content, SiteUser user) {
+        create(subject, content, user, "free");
+    }
+
+    public void create(String subject, String content, SiteUser user, String boardType) {
         Question q = new Question();
         q.setSubject(subject);
         q.setContent(content);
         q.setCreateDate(LocalDateTime.now());
         q.setAuthor(user);
+        q.setBoardType("notice".equalsIgnoreCase(boardType) ? "notice" : "free");
         this.questionRepository.save(q);
     }
 
