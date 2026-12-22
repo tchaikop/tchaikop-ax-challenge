@@ -31,6 +31,9 @@ public class Question {
 
     private LocalDateTime createDate;
 
+    @Column(length = 20)
+    private String boardType = "free"; // "notice" 또는 "free"
+
     @OneToMany(mappedBy = "question", fetch = FetchType.EAGER, cascade = CascadeType.REMOVE)
     private List<Answer> answerList;
 
