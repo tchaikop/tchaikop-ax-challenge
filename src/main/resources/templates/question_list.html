@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>학습 기록 게시판 — Tchaikop의 AX 도전기</title>
+    <title th:text="|${boardTitle != null ? boardTitle : '자유게시판'} — Tchaikop의 AX 도전기|">자유게시판 — Tchaikop의 AX 도전기</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
 <body>
@@ -13,10 +13,22 @@
         <div class="container">
             <div class="board-header-row">
                 <div>
-                    <span class="section-num">DEV LOG &amp; Q&amp;A ARCHIVE</span>
-                    <h1 class="section-title">학습 기록 게시판</h1>
+                    <span class="section-num"
+                          th:text="${boardType == 'notice' ? 'ANNOUNCEMENTS // ADMIN ONLY' : 'COMMUNITY // FREE BOARD'}">COMMUNITY // FREE BOARD</span>
+                    <h1 class="section-title" th:text="${boardTitle != null ? boardTitle : '자유게시판'}">자유게시판</h1>
                 </div>
-                <a th:href="@{/question/create}" class="btn btn-primary">+ 새 기록 작성</a>
+
+                <!-- 공지사항: 관리자만 작성 버튼 노출 -->
+                <a th:if="${boardType == 'notice'}"
+                   sec:authorize="hasRole('ROLE_ADMIN')"
+                   th:href="@{/question/create(board='notice')}"
+                   class="btn btn-primary">+ 새 공지 작성</a>
+
+                <!-- 자유게시판: 로그인 회원 작성 (제니 연동 속성 포함) -->
+                <a th:if="${boardType != 'notice'}"
+                   th:href="@{/question/create(board='free')}"
+                   data-auth-required="true"
+                   class="btn btn-primary">+ 새 글 작성</a>
             </div>
 
             <div class="board-table-wrap">
@@ -31,18 +43,19 @@
                     </thead>
                     <tbody>
                         <tr th:if="${paging.isEmpty()}">
-                            <td colspan="4" class="empty-row">등록된 학습 기록이 없습니다. 첫 번째 기록을 남겨보세요.</td>
+                            <td colspan="4" class="empty-row"
+                                th:text="${boardType == 'notice' ? '등록된 공지사항이 없습니다.' : '등록된 게시글이 없습니다. 첫 번째 글을 남겨보세요.'}">등록된 게시글이 없습니다.</td>
                         </tr>
                         <tr th:each="question, loop : ${paging}">
                             <td class="td-num" th:text="${paging.totalElements - (paging.number * paging.size) - loop.index}">1</td>
                             <td class="td-subject">
-                                <a th:href="@{|/question/detail/${question.id}|}" th:text="${question.subject}">질문 제목</a>
-                                <span class="reply-badge" 
+                                <a th:href="@{|/question/detail/${question.id}|}" th:text="${question.subject}">글 제목</a>
+                                <span class="reply-badge"
                                       th:if="${question.answerList != null and #lists.size(question.answerList) > 0}"
                                       th:text="${#lists.size(question.answerList)}">0</span>
                             </td>
                             <td class="td-date" th:text="${question.author != null ? question.author.username : '익명'}">작성자</td>
-                            <td class="td-date" th:text="${question.createDate != null ? #temporals.format(question.createDate, 'yyyy-MM-dd HH:mm') : '-'}">2026-11-21</td>
+                            <td class="td-date" th:text="${question.createDate != null ? #temporals.format(question.createDate, 'yyyy-MM-dd HH:mm') : '-'}">2026-12-22</td>
                         </tr>
                     </tbody>
                 </table>
@@ -51,15 +64,16 @@
             <nav th:if="${!paging.isEmpty()}" class="pagination-wrap" aria-label="페이지 이동">
                 <ul class="pagination-list">
                     <li th:classappend="${!paging.hasPrevious} ? 'disabled'">
-                        <a th:href="@{|?page=${paging.number - 1}|}">&larr; 이전</a>
+                        <a th:href="@{/question/list(board=${boardType != null ? boardType : 'free'}, page=${paging.number - 1})}">&larr; 이전</a>
                     </li>
                     <li th:each="page : ${#numbers.sequence(0, paging.totalPages - 1)}"
                         th:if="${page >= paging.number - 4 and page <= paging.number + 4}"
                         th:classappend="${page == paging.number} ? 'active'">
-                        <a th:text="${page + 1}" th:href="@{|?page=${page}|}">1</a>
+                        <a th:text="${page + 1}"
+                           th:href="@{/question/list(board=${boardType != null ? boardType : 'free'}, page=${page})}">1</a>
                     </li>
                     <li th:classappend="${!paging.hasNext} ? 'disabled'">
-                        <a th:href="@{|?page=${paging.number + 1}|}">다음 &rarr;</a>
+                        <a th:href="@{/question/list(board=${boardType != null ? boardType : 'free'}, page=${paging.number + 1})}">다음 &rarr;</a>
                     </li>
                 </ul>
             </nav>
