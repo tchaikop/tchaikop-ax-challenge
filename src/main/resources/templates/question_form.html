@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>새 기록 작성 — Tchaikop의 AX 도전기</title>
+    <title th:text="|${boardTitle != null ? boardTitle : '자유게시판'} 글 작성 — Tchaikop의 AX 도전기|">글 작성 — Tchaikop의 AX 도전기</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
 <body>
@@ -12,23 +12,29 @@
     <main class="main-content board-main">
         <div class="container form-container">
             <div class="section-header">
-                <span class="section-num">NEW ENTRY // DEV LOG</span>
-                <h1 class="section-title">학습 기록 작성</h1>
+                <span class="section-num"
+                      th:text="${boardType == 'notice' ? 'NEW NOTICE // ADMIN ONLY' : 'NEW POST // FREE BOARD'}">NEW POST // FREE BOARD</span>
+                <h1 class="section-title"
+                    th:text="${boardType == 'notice' ? '공지사항 작성' : '자유게시판 글 작성'}">자유게시판 글 작성</h1>
             </div>
 
             <form th:action="@{/question/create}" method="post" class="post-form">
+                <input type="hidden" name="board" th:value="${boardType != null ? boardType : 'free'}">
+
                 <div class="form-group">
                     <label for="subject">제목</label>
-                    <input type="text" name="subject" id="subject" placeholder="학습 주제나 질문 제목을 입력하세요" required>
+                    <input type="text" name="subject" id="subject"
+                           th:placeholder="${boardType == 'notice' ? '공지사항 제목을 입력하세요' : '제목을 입력하세요'}" required>
                 </div>
 
                 <div class="form-group">
                     <label for="content">내용</label>
-                    <textarea name="content" id="content" rows="12" placeholder="코드, 에러 로그, 아키텍처 설계 내용을 상세히 기록하세요..." required></textarea>
+                    <textarea name="content" id="content" rows="12"
+                              th:placeholder="${boardType == 'notice' ? '방문자나 회원에게 안내할 공지 내용을 입력하세요...' : '질문, 학습 기록, 자유로운 이야기를 남겨보세요...'}" required></textarea>
                 </div>
 
                 <div class="form-actions">
-                    <a th:href="@{/question/list}" class="btn btn-outline">취소</a>
+                    <a th:href="@{/question/list(board=${boardType != null ? boardType : 'free'})}" class="btn btn-outline">취소</a>
                     <button type="submit" class="btn btn-primary">저장하기</button>
                 </div>
             </form>
