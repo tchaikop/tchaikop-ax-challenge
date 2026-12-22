@@ -1,0 +1,41 @@
+# Tchaikop.AX — AI 검색 허용 / 일반 크롤링·민감 경로 차단
+
+User-agent: Googlebot
+Allow: /
+Disallow: /user/
+Disallow: /question/create
+Disallow: /question/modify
+Disallow: /question/delete
+Disallow: /answer/
+
+User-agent: Bingbot
+Allow: /
+Disallow: /user/
+Disallow: /question/create
+Disallow: /question/modify
+Disallow: /question/delete
+Disallow: /answer/
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /user/
+Disallow: /question/create
+Disallow: /question/modify
+Disallow: /question/delete
+Disallow: /answer/
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /user/
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /user/
+Disallow: /question/create
+Disallow: /question/modify
+Disallow: /question/delete
+Disallow: /answer/
+
+# 일반 스크래핑 및 기타 크롤러 차단
+User-agent: *
+Disallow: /
