@@ -8,4 +8,6 @@ import com.tchaikop.sbb.entity.Question;
 
 public interface QuestionRepository extends JpaRepository<Question, Integer> {
     Page<Question> findAll(Pageable pageable);
+    Page<Question> findByBoardType(String boardType, Pageable pageable);
+    Page<Question> findByBoardTypeOrBoardTypeIsNull(String boardType, Pageable pageable);
 }
