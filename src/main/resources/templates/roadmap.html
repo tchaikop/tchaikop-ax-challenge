@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>로드맵 | Tchaikop의 AX 도전기</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <style>
+        .rm-hero {
+            padding: 48px 0 32px;
+            border-bottom: 1px solid var(--border-color, #e5e7eb);
+        }
+        .rm-section {
+            padding: 36px 0;
+            border-bottom: 1px solid var(--border-color, #e5e7eb);
+        }
+        .rm-section:last-of-type {
+            border-bottom: none;
+        }
+        .rm-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 16px;
+            margin-top: 18px;
+        }
+        .rm-card {
+            border: 1px solid var(--border-dark, #d1d5db);
+            background: var(--bg-main, #ffffff);
+            padding: 18px 20px;
+        }
+        .rm-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            color: var(--text-muted, #6b7280);
+            margin-bottom: 10px;
+        }
+        .rm-badge {
+            padding: 2px 7px;
+            font-size: 0.68rem;
+            font-weight: 800;
+            border: 1px solid currentColor;
+        }
+        .rm-badge.now { color: #2563eb; }
+        .rm-badge.done { color: #16a34a; }
+        .rm-badge.next { color: #e11d48; }
+        .rm-card h3 {
+            font-size: 1.05rem;
+            font-weight: 800;
+            margin: 0 0 8px;
+            color: var(--text-primary, #111827);
+        }
+        .rm-card p {
+            font-size: 0.88rem;
+            line-height: 1.55;
+            margin: 0;
+            color: var(--text-secondary, #4b5563);
+        }
+    </style>
+</head>
+<body>
+    <div th:replace="~{fragments/header :: headerFragment}"></div>
+
+    <main class="main-content">
+        <section class="rm-hero">
+            <div class="container">
+                <span class="badge-tag">ROADMAP // NOW · DONE · NEXT</span>
+                <h1 class="hero-title" style="margin-top: 10px;">
+                    Tchaikop의 <span class="highlight">로드맵</span>
+                </h1>
+                <p class="hero-subtitle">
+                    지금 부딪히는 도전 과제, 하나씩 끝내 온 성과, 그리고 앞으로 추진할 계획을 한눈에 정리한 아카이브입니다.
+                </p>
+            </div>
+        </section>
+
+        <section id="now" class="rm-section">
+            <div class="container">
+                <div class="section-header">
+                    <span class="section-num">01 // CURRENT CHALLENGES</span>
+                    <h2 class="section-title">현재 도전 과제</h2>
+                </div>
+                <div class="rm-grid">
+                    <article class="rm-card">
+                        <div class="rm-meta">
+                            <span>IN PROGRESS</span>
+                            <span class="rm-badge now">NOW</span>
+                        </div>
+                        <h3>게시판 분리 및 커뮤니티 고도화</h3>
+                        <p>공지사항과 자유게시판을 구분하고, 로그인·권한 흐름을 다듬어 실제 운영 가능한 구조로 확장하고 있습니다.</p>
+                    </article>
+                    <article class="rm-card">
+                        <div class="rm-meta">
+                            <span>IN PROGRESS</span>
+                            <span class="rm-badge now">NOW</span>
+                        </div>
+                        <h3>28주 풀스택·AI 과정 실전 아카이브</h3>
+                        <p>Python 데이터 분석·크롤링과 Spring Boot 백엔드 설계를 매일 기록하며 실습 결과물을 연결하고 있습니다.</p>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <section id="done" class="rm-section">
+            <div class="container">
+                <div class="section-header">
+                    <span class="section-num">02 // ACHIEVEMENTS</span>
+                    <h2 class="section-title">그간의 성과</h2>
+                </div>
+                <div class="rm-grid">
+                    <article class="rm-card">
+                        <div class="rm-meta">
+                            <span>2026.12</span>
+                            <span class="rm-badge done">DONE</span>
+                        </div>
+                        <h3>무료 운영 서버·DB 이전 완료</h3>
+                        <p>만료된 Railway 체험 환경에서 Render Free, TiDB Cloud Starter Free, 자동 핑 체계로 무중단 무료 이전을 마쳤습니다.</p>
+                    </article>
+                    <article class="rm-card">
+                        <div class="rm-meta">
+                            <span>2026.12</span>
+                            <span class="rm-badge done">DONE</span>
+                        </div>
+                        <h3>위치 기반 실시간 날씨 위젯 탑재</h3>
+                        <p>서버 부담 없는 브라우저 기반 Open-Meteo 연동과 15분 캐시를 적용해 첫 화면 FIG 01 아래에 컴팩트 위젯을 구현했습니다.</p>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <section id="next" class="rm-section">
+            <div class="container">
+                <div class="section-header">
+                    <span class="section-num">03 // UPCOMING</span>
+                    <h2 class="section-title">향후 추진 과제</h2>
+                </div>
+                <div class="rm-grid">
+                    <article class="rm-card">
+                        <div class="rm-meta">
+                            <span>PLANNED</span>
+                            <span class="rm-badge next">NEXT</span>
+                        </div>
+                        <h3>안내 비서 제니(Jenny) 플로팅 위젯</h3>
+                        <p>현재 페이지·로그인 상태를 인식해 음성(TTS/STT)과 말풍선으로 메뉴를 안내하는 경량 클라이언트 위젯을 연동할 예정입니다.</p>
+                    </article>
+                    <article class="rm-card">
+                        <div class="rm-meta">
+                            <span>PLANNED</span>
+                            <span class="rm-badge next">NEXT</span>
+                        </div>
+                        <h3>소셜 로그인 및 단일 관리자 체계</h3>
+                        <p>Google·Naver·Kakao 간편 로그인을 추가하고, 인증된 관리자 이메일 환경변수 기반으로 권한 체계를 단순화할 예정입니다.</p>
+                    </article>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div th:replace="~{fragments/footer :: footerFragment}"></div>
+</body>
+</html>
