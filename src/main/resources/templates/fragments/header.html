@@ -21,7 +21,9 @@
             <nav class="main-nav">
                 <a th:href="@{/}" class="nav-link">홈</a>
                 <a th:href="@{/curriculum}" class="nav-link">과정 소개</a>
-                <a th:href="@{/question/list}" class="nav-link">게시판</a>
+                <a th:href="@{/roadmap}" class="nav-link">로드맵</a>
+                <a th:href="@{/question/list(board='notice')}" class="nav-link">공지사항</a>
+                <a th:href="@{/question/list(board='free')}" class="nav-link">자유게시판</a>
                 <span class="nav-divider"></span>
 
                 <th:block sec:authorize="isAnonymous()">
@@ -44,6 +46,9 @@
             </nav>
         </div>
     </header>
+
+    <span id="jenny-ctx-auth" sec:authorize="isAuthenticated()" style="display: none;"></span>
+    <span id="jenny-ctx-admin" sec:authorize="hasRole('ROLE_ADMIN')" style="display: none;"></span>
 
     <div id="drawerBackdrop" class="drawer-backdrop"></div>
     <aside id="subjectDrawer" class="subject-drawer" aria-hidden="true">
@@ -69,6 +74,14 @@
     </aside>
 
     <script>
+        window.JENNY_CONTEXT = {
+            isLogin: !!document.getElementById('jenny-ctx-auth'),
+            userRole: document.getElementById('jenny-ctx-admin')
+                ? 'ADMIN'
+                : (document.getElementById('jenny-ctx-auth') ? 'USER' : 'GUEST'),
+            currentPath: window.location.pathname
+        };
+
         document.addEventListener('DOMContentLoaded', () => {
             const drawer = document.getElementById('subjectDrawer');
             const backdrop = document.getElementById('drawerBackdrop');
