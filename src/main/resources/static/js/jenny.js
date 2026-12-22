@@ -1,9 +1,8 @@
-/* Tchaikop.AX — 비서 제니 리셉션 위젯 (스위스 에디토리얼) */
+/* Tchaikop.AX — 비서 제니 리셉션 위젯 (스위스 에디토리얼 · 스크롤 자동 이동 포함) */
 (function () {
   const POSE_INTERVAL_MS = 4000;
   const YOUTUBE_URL = "https://www.youtube.com/@TchaikopJenny";
 
-  // static/img/jenny/ 폴더에 올릴 실제 파일 경로 (GIF 또는 PNG/JPG로 확장자만 맞추면 됨)
   const POSES = [
     "/img/jenny/pose1.gif",
     "/img/jenny/pose2.gif",
@@ -75,7 +74,8 @@
 
     const page = detectPage();
     let isClosed = safeGet(localStorage, KEY_CLOSED) === "1";
-    let isMuted = safeGet(localStorage, KEY_MUTED) !== "0"; // 기본은 무음(자막)으로 안전 시작
+    let isMuted = safeGet(localStorage, KEY_MUTED) !== "0";
+    let isDocked = !page.isLanding;
     let navCount = parseInt(safeGet(sessionStorage, KEY_NAV_COUNT) || "0", 10);
     if (!page.isLanding) {
       navCount += 1;
@@ -126,25 +126,31 @@
     frame.appendChild(topbar);
     frame.appendChild(subtitle);
 
-    if (page.isLanding) {
-      const leftCol = document.createElement("div");
-      leftCol.className = "jenny-menu-col";
-      MENUS.slice(0, 3).forEach((m) => leftCol.appendChild(buildKeycap(m, page.key)));
+    function renderMenus() {
+      shell.innerHTML = "";
+      if (!isDocked) {
+        const leftCol = document.createElement("div");
+        leftCol.className = "jenny-menu-col";
+        MENUS.slice(0, 3).forEach((m) => leftCol.appendChild(buildKeycap(m, page.key)));
 
-      const rightCol = document.createElement("div");
-      rightCol.className = "jenny-menu-col";
-      MENUS.slice(3).forEach((m) => rightCol.appendChild(buildKeycap(m, page.key)));
+        const rightCol = document.createElement("div");
+        rightCol.className = "jenny-menu-col";
+        MENUS.slice(3).forEach((m) => rightCol.appendChild(buildKeycap(m, page.key)));
 
-      shell.appendChild(leftCol);
-      shell.appendChild(frame);
-      shell.appendChild(rightCol);
-    } else {
-      const sideCol = document.createElement("div");
-      sideCol.className = "jenny-menu-col";
-      MENUS.forEach((m) => sideCol.appendChild(buildKeycap(m, page.key)));
+        shell.appendChild(leftCol);
+        shell.appendChild(frame);
+        shell.appendChild(rightCol);
+      } else {
+        const sideCol = document.createElement("div");
+        sideCol.className = "jenny-menu-col";
+        MENUS.forEach((m) => sideCol.appendChild(buildKeycap(m, page.key)));
 
-      shell.appendChild(sideCol);
-      shell.appendChild(frame);
+        shell.appendChild(sideCol);
+        shell.appendChild(frame);
+      }
+      shell.querySelectorAll('[data-action="chat"]').forEach((btn) => {
+        btn.addEventListener("click", () => chatPanel.classList.toggle("is-open"));
+      });
     }
 
     const reopenBtn = document.createElement("button");
@@ -174,6 +180,23 @@
     root.appendChild(reopenBtn);
     root.appendChild(chatPanel);
     document.body.appendChild(root);
+
+    renderMenus();
+
+    // 첫 화면 스크롤 시작 시 자동으로 오른쪽 여백으로 이동
+    function dockOnScroll() {
+      if (isDocked || isClosed) return;
+      if (window.scrollY > 80) {
+        isDocked = true;
+        root.className = "stage-docked dock-right";
+        subtitle.textContent = "홈 화면을 천천히 둘러보세요.";
+        renderMenus();
+        startLoop();
+      }
+    }
+    if (page.isLanding) {
+      window.addEventListener("scroll", dockOnScroll, { passive: true });
+    }
 
     // 목소리 목록 (Google 한국의 ko-KR 기본 선택)
     const voiceSelect = chatPanel.querySelector("#jenny-voice-select");
@@ -256,14 +279,13 @@
       } else if (/날씨/.test(q)) {
         reply = "날씨 위젯은 첫 화면 오른쪽 사진 아래에서 실시간으로 확인하실 수 있습니다.";
       } else {
-        reply = `현재 ${page.label} 페이지에 계십니다. 왼쪽이나 위쪽 메뉴에서 원하시는 연구실 공간으로 바로 안내해 드릴까요?`;
+        reply = `현재 ${page.label} 페이지에 계십니다. 옆이나 위쪽 메뉴에서 원하시는 연구실 공간으로 바로 안내해 드릴까요?`;
       }
       addMsg("bot", reply);
       subtitle.textContent = reply;
       speak(reply);
     }
 
-    // 이벤트 연결
     const muteBtn = topbar.querySelector("#jenny-mute-btn");
     muteBtn.addEventListener("click", () => {
       isMuted = !isMuted;
@@ -288,12 +310,9 @@
       isClosed = false;
       safeSet(localStorage, KEY_CLOSED, "0");
       root.classList.remove("is-hidden");
-      if (!page.isLanding) startLoop();
+      if (isDocked) startLoop();
     });
 
-    root.querySelectorAll('[data-action="chat"]').forEach((btn) => {
-      btn.addEventListener("click", () => chatPanel.classList.toggle("is-open"));
-    });
     chatPanel.querySelector("#jenny-chat-close").addEventListener("click", () => {
       chatPanel.classList.remove("is-open");
     });
@@ -324,8 +343,7 @@
             recognition.lang = "ko-KR";
             recognition.interimResults = false;
             recognition.onresult = (evt) => {
-              const transcript = evt.results[0][0].transcript;
-              answerQuestion(transcript);
+              answerQuestion(evt.results[0][0].transcript);
             };
             recognition.onend = () => micBtn.classList.remove("is-listening");
             recognition.onerror = () => micBtn.classList.remove("is-listening");
@@ -348,7 +366,7 @@
       if (e.key === "Escape") chatPanel.classList.remove("is-open");
     });
 
-    // 포즈 전환: 1단계(랜딩)는 Pose 1 고정, 2단계(서브페이지)부터 4초 루프
+    // 포즈 전환: 첫 화면 정지(Pose 1), 이동/스크롤 후 4초 루프
     let poseIdx = 0;
     let poseTimer = null;
     let swapTimer = null;
@@ -368,7 +386,7 @@
 
     function startLoop() {
       stopLoop();
-      if (page.isLanding || isClosed) return;
+      if (!isDocked || isClosed) return;
       poseTimer = setInterval(nextPose, POSE_INTERVAL_MS);
     }
 
@@ -377,7 +395,7 @@
       if (swapTimer) { clearTimeout(swapTimer); swapTimer = null; }
     }
 
-    if (!page.isLanding && !isClosed) startLoop();
+    if (isDocked && !isClosed) startLoop();
   }
 
   if (document.readyState === "loading") {
