@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <div th:fragment="headerFragment">
+    <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon-sun.svg}">
+    <link rel="stylesheet" th:href="@{/css/jenny.css}">
+
     <div id="scroll-progress" class="scroll-progress"></div>
 
     <header class="site-header">
@@ -24,6 +27,7 @@
                 <a th:href="@{/roadmap}" class="nav-link">로드맵</a>
                 <a th:href="@{/question/list(board='notice')}" class="nav-link">공지사항</a>
                 <a th:href="@{/question/list(board='free')}" class="nav-link">자유게시판</a>
+                <a class="nav-link nav-yt-link" href="https://www.youtube.com/@TchaikopJenny" target="_blank" rel="noopener noreferrer"><span class="jenny-yt-dot"></span>유튜브</a>
                 <span class="nav-divider"></span>
 
                 <th:block sec:authorize="isAnonymous()">
@@ -118,15 +122,22 @@
             });
 
             const themeBtn = document.getElementById('themeToggleBtn');
+            const applyTheme = (isDark) => {
+                document.body.classList.toggle('dark-mode', isDark);
+                document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+            };
             if (localStorage.getItem('tchaikop-theme') === 'dark') {
-                document.body.classList.add('dark-mode');
+                applyTheme(true);
+            } else {
+                applyTheme(false);
             }
             themeBtn?.addEventListener('click', () => {
-                document.body.classList.toggle('dark-mode');
-                const isDark = document.body.classList.contains('dark-mode');
-                localStorage.setItem('tchaikop-theme', isDark ? 'dark' : 'light');
+                const nextDark = !document.body.classList.contains('dark-mode');
+                applyTheme(nextDark);
+                localStorage.setItem('tchaikop-theme', nextDark ? 'dark' : 'light');
             });
         });
     </script>
+    <script defer th:src="@{/js/jenny.js}"></script>
 </div>
 </html>
