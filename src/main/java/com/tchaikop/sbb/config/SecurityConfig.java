@@ -20,13 +20,13 @@ public class SecurityConfig {
     SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
             .authorizeHttpRequests((authorizeHttpRequests) -> authorizeHttpRequests
-                .requestMatchers("/css/**", "/js/**", "/images/**", "/img/**", "/image/**", "/assets/**", "/favicon.ico", "/", "/curriculum", "/question/list", "/question/detail/**", "/user/login", "/user/signup").permitAll()
+                .requestMatchers("/css/**", "/js/**", "/images/**", "/img/**", "/image/**", "/assets/**", "/audio/**", "/favicon.ico", "/", "/curriculum", "/roadmap", "/question/list", "/question/detail/**", "/user/login", "/user/signup").permitAll()
                 .requestMatchers("/admin/**").hasRole("ADMIN")
                 .anyRequest().authenticated()
             )
             .formLogin((formLogin) -> formLogin
                 .loginPage("/user/login")
-                .defaultSuccessUrl("/")
+                .defaultSuccessUrl("/", true)
             )
             .logout((logout) -> logout
                 .logoutUrl("/user/logout")
