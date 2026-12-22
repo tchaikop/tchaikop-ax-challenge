@@ -15,4 +15,9 @@ public class MainController {
     public String curriculum() {
         return "curriculum";
     }
+
+    @GetMapping("/roadmap")
+    public String roadmap() {
+        return "roadmap";
+    }
 }
