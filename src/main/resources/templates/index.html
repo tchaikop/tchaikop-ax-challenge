@@ -23,21 +23,7 @@
                         기초 언어부터 엔터프라이즈 백엔드, 그리고 AI 모델 서빙까지 실시간으로 부딪히며 쌓아 올리는 기술 아카이브입니다.
                     </p>
 
-                    <div class="shorts-card">
-                        <div class="shorts-header">
-                            <span class="live-dot"></span>
-                            <span class="shorts-label">FEATURED LOG // SHORTS</span>
-                        </div>
-                        <div class="shorts-frame-wrap">
-                            <iframe 
-                                src="https://www.youtube.com/embed/mSeQO1Utax0" 
-                                title="Tchaikop AX Shorts"
-                                frameborder="0" 
-                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
-                                allowfullscreen>
-                            </iframe>
-                        </div>
-                    </div>
+                    <div id="lab-pulse-root"></div>
                 </div>
 
                 <div class="hero-visual-col">
@@ -208,5 +194,6 @@
 
     <div th:replace="~{fragments/footer :: footerFragment}"></div>
     <script th:src="@{/js/weather.js}"></script>
+    <script defer th:src="@{/js/lab-pulse.js}"></script>
 </body>
 </html>
