@@ -10,17 +10,11 @@
     <div th:replace="~{fragments/header :: headerFragment}"></div>
 
     <main class="main-content">
-        <!-- 제니 가이드 & 28주 커리큘럼 인트로 -->
+        <!-- 실시간 AI 에이전트 노드 네트워크 & 28주 커리큘럼 인트로 -->
         <section class="curr-hero">
             <div class="container curr-hero-grid">
                 <div class="curr-guide-visual">
-                    <div class="visual-frame">
-                        <img th:src="@{/img/안내양제니.png}" alt="커리큘럼 안내양 제니" class="hero-img">
-                        <div class="visual-caption">
-                            <span class="caption-code">GUIDE // JENNY</span>
-                            <span>28주 AX 통합 커리큘럼 전담 아키텍처 가이드</span>
-                        </div>
-                    </div>
+                    <div id="ai-network-root"></div>
                 </div>
 
                 <div class="curr-guide-text">
@@ -30,7 +24,7 @@
                         <span class="highlight">AI 시스템 배포까지</span>
                     </h1>
                     <p class="hero-subtitle">
-                        "안녕하세요, 차이콥 아카이브의 안내를 맡은 제니입니다. 본 과정은 단순 문법 암기를 넘어 클라이언트, 엔터프라이즈 백엔드, 데이터베이스, 그리고 파이썬 기반 AI 모델 서빙까지 10대 핵심 교과목을 통해 실전 아키텍처를 완성하는 28주 집중 트랙입니다."
+                        "안녕하세요, 차이콥 아카이브의 안내를 맡은 비서 제니입니다. 본 과정은 단순 문법 암기를 넘어 클라이언트, 엔터프라이즈 백엔드, 데이터베이스, 그리고 파이썬 기반 AI 모델 서빙까지 10대 핵심 교과목을 통해 실전 아키텍처를 완성하는 28주 집중 트랙입니다."
                     </p>
 
                     <!-- 3단계 트랙 요약 -->
@@ -189,5 +183,6 @@
     </main>
 
     <div th:replace="~{fragments/footer :: footerFragment}"></div>
+    <script defer th:src="@{/js/ai-network.js}"></script>
 </body>
 </html>
