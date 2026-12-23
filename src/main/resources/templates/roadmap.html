@@ -3,162 +3,258 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>로드맵 | Tchaikop의 AX 도전기</title>
+    <title>향후 5개년 계획 | Tchaikop의 AX 도전기</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon-sun.svg}">
     <link rel="stylesheet" th:href="@{/css/style.css}">
     <style>
+        .rm-page {
+            --rm-bg: #f8fafc;
+            --rm-card: #ffffff;
+            --rm-text: #111827;
+            --rm-muted: #64748b;
+            --rm-border: #e2e8f0;
+            --rm-past: #64748b;
+            --rm-past-bg: #f1f5f9;
+            --rm-now: #0047ff;
+            --rm-now-bg: #eff6ff;
+            --rm-next: #059669;
+            --rm-next-bg: #ecfdf5;
+
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 64px 20px 96px;
+        }
+
+        body.dark-mode .rm-page,
+        [data-theme="dark"] .rm-page {
+            --rm-bg: #0f172a;
+            --rm-card: #1e293b;
+            --rm-text: #f8fafc;
+            --rm-muted: #94a3b8;
+            --rm-border: #334155;
+            --rm-past: #94a3b8;
+            --rm-past-bg: rgba(148, 163, 184, 0.12);
+            --rm-now: #60a5fa;
+            --rm-now-bg: rgba(0, 71, 255, 0.18);
+            --rm-next: #34d399;
+            --rm-next-bg: rgba(5, 150, 105, 0.16);
+        }
+
         .rm-hero {
-            padding: 48px 0 32px;
-            border-bottom: 1px solid var(--border-color, #e5e7eb);
+            margin-bottom: 56px;
+            border-bottom: 1px solid var(--rm-border);
+            padding-bottom: 32px;
         }
-        .rm-section {
-            padding: 36px 0;
-            border-bottom: 1px solid var(--border-color, #e5e7eb);
+
+        .rm-eyebrow {
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.14em;
+            color: var(--rm-now);
+            text-transform: uppercase;
+            margin-bottom: 14px;
         }
-        .rm-section:last-of-type {
-            border-bottom: none;
+
+        .rm-title {
+            font-size: clamp(2rem, 5vw, 3rem);
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            margin: 0;
+            color: var(--rm-text);
         }
-        .rm-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-            gap: 16px;
-            margin-top: 18px;
-        }
-        .rm-card {
-            border: 1px solid var(--border-dark, #d1d5db);
-            background: var(--bg-main, #ffffff);
-            padding: 18px 20px;
-        }
-        .rm-meta {
+
+        .rm-list {
             display: flex;
-            justify-content: space-between;
+            flex-direction: column;
+            gap: 40px;
+        }
+
+        .rm-card {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 36px;
             align-items: center;
-            font-size: 0.72rem;
+            background: var(--rm-card);
+            border: 1px solid var(--rm-border);
+            border-radius: 16px;
+            padding: 28px;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
+        }
+
+        .rm-card.is-past {
+            border-left: 5px solid var(--rm-past);
+            background: linear-gradient(to right, var(--rm-past-bg), var(--rm-card) 30%);
+        }
+
+        .rm-card.is-now {
+            border: 2px solid var(--rm-now);
+            border-left: 6px solid var(--rm-now);
+            background: linear-gradient(to right, var(--rm-now-bg), var(--rm-card) 34%);
+            box-shadow: 0 12px 32px rgba(0, 71, 255, 0.10);
+        }
+
+        .rm-card.is-next {
+            border-left: 5px solid var(--rm-next);
+            background: linear-gradient(to right, var(--rm-next-bg), var(--rm-card) 32%);
+        }
+
+        .rm-card.is-reverse .rm-media { order: 2; }
+        .rm-card.is-reverse .rm-body { order: 1; }
+
+        .rm-media {
+            background: #f8fafc;
+            border: 1px solid var(--rm-border);
+            border-radius: 14px;
+            overflow: hidden;
+            aspect-ratio: 1 / 1;
+        }
+
+        .rm-media img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .rm-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
             font-weight: 700;
             letter-spacing: 0.06em;
-            color: var(--text-muted, #6b7280);
-            margin-bottom: 10px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            margin-bottom: 14px;
         }
-        .rm-badge {
-            padding: 2px 7px;
-            font-size: 0.68rem;
-            font-weight: 800;
-            border: 1px solid currentColor;
+
+        .rm-card.is-past .rm-badge {
+            color: var(--rm-past);
+            background: var(--rm-past-bg);
         }
-        .rm-badge.now { color: #2563eb; }
-        .rm-badge.done { color: #16a34a; }
-        .rm-badge.next { color: #e11d48; }
-        .rm-card h3 {
-            font-size: 1.05rem;
-            font-weight: 800;
+
+        .rm-card.is-now .rm-badge {
+            color: var(--rm-now);
+            background: var(--rm-now-bg);
+        }
+
+        .rm-card.is-next .rm-badge {
+            color: var(--rm-next);
+            background: var(--rm-next-bg);
+        }
+
+        .rm-live-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--rm-now);
+            animation: rmPulse 1.8s infinite;
+        }
+
+        @keyframes rmPulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.35; transform: scale(0.8); }
+        }
+
+        .rm-period {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--rm-muted);
             margin: 0 0 8px;
-            color: var(--text-primary, #111827);
         }
-        .rm-card p {
-            font-size: 0.88rem;
-            line-height: 1.55;
+
+        .rm-heading {
+            margin: 0 0 10px;
+            font-size: clamp(1.35rem, 2.8vw, 1.85rem);
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            color: var(--rm-text);
+            word-break: keep-all;
+        }
+
+        .rm-accent {
+            color: var(--rm-now);
+        }
+
+        .rm-desc {
             margin: 0;
-            color: var(--text-secondary, #4b5563);
+            font-size: 15px;
+            color: var(--rm-muted);
+            word-break: keep-all;
+        }
+
+        @media (max-width: 760px) {
+            .rm-page {
+                padding: 40px 16px 72px;
+            }
+
+            .rm-hero {
+                margin-bottom: 36px;
+                padding-bottom: 24px;
+            }
+
+            .rm-list {
+                gap: 28px;
+            }
+
+            .rm-card {
+                grid-template-columns: 1fr;
+                gap: 20px;
+                padding: 20px;
+            }
+
+            .rm-card.is-reverse .rm-media,
+            .rm-card.is-reverse .rm-body {
+                order: initial;
+            }
         }
     </style>
 </head>
 <body>
     <div th:replace="~{fragments/header :: headerFragment}"></div>
 
-    <main class="main-content">
-        <section class="rm-hero">
-            <div class="container">
-                <span class="badge-tag">ROADMAP // NOW · DONE · NEXT</span>
-                <h1 class="hero-title" style="margin-top: 10px;">
-                    Tchaikop의 <span class="highlight">로드맵</span>
-                </h1>
-                <p class="hero-subtitle">
-                    지금 부딪히는 도전 과제, 하나씩 끝내 온 성과, 그리고 앞으로 추진할 계획을 한눈에 정리한 아카이브입니다.
-                </p>
-            </div>
-        </section>
+    <main class="rm-page">
+        <header class="rm-hero">
+            <div class="rm-eyebrow">5-Year Plan</div>
+            <h1 class="rm-title">향후 5개년 계획</h1>
+        </header>
 
-        <section id="now" class="rm-section">
-            <div class="container">
-                <div class="section-header">
-                    <span class="section-num">01 // CURRENT CHALLENGES</span>
-                    <h2 class="section-title">현재 도전 과제</h2>
+        <section class="rm-list" aria-label="향후 5개년 계획 목록">
+            <article class="rm-card is-past is-reverse">
+                <div class="rm-media">
+                    <img th:src="@{/img/roadmap/past1-startup.gif}" alt="2026년 모두의창업 1차 아이디어 심사 1위">
                 </div>
-                <div class="rm-grid">
-                    <article class="rm-card">
-                        <div class="rm-meta">
-                            <span>IN PROGRESS</span>
-                            <span class="rm-badge now">NOW</span>
-                        </div>
-                        <h3>게시판 분리 및 커뮤니티 고도화</h3>
-                        <p>공지사항과 자유게시판을 구분하고, 로그인·권한 흐름을 다듬어 실제 운영 가능한 구조로 확장하고 있습니다.</p>
-                    </article>
-                    <article class="rm-card">
-                        <div class="rm-meta">
-                            <span>IN PROGRESS</span>
-                            <span class="rm-badge now">NOW</span>
-                        </div>
-                        <h3>28주 풀스택·AI 과정 실전 아카이브</h3>
-                        <p>Python 데이터 분석·크롤링과 Spring Boot 백엔드 설계를 매일 기록하며 실습 결과물을 연결하고 있습니다.</p>
-                    </article>
+                <div class="rm-body">
+                    <span class="rm-badge">그간의 성과</span>
+                    <p class="rm-period">2026년 모두의창업 1차</p>
+                    <h2 class="rm-heading">아이디어 심사 <span class="rm-accent">1위</span></h2>
+                    <p class="rm-desc">「모두의 창업」 서울권역 일반·기술트랙 · CNT테크 배정기업</p>
                 </div>
-            </div>
-        </section>
+            </article>
 
-        <section id="done" class="rm-section">
-            <div class="container">
-                <div class="section-header">
-                    <span class="section-num">02 // ACHIEVEMENTS</span>
-                    <h2 class="section-title">그간의 성과</h2>
+            <article class="rm-card is-now">
+                <div class="rm-media">
+                    <img th:src="@{/img/footprint/step5-dev.gif}" alt="개발자로 여러 과제를 탐구 중">
                 </div>
-                <div class="rm-grid">
-                    <article class="rm-card">
-                        <div class="rm-meta">
-                            <span>2026.12</span>
-                            <span class="rm-badge done">DONE</span>
-                        </div>
-                        <h3>무료 운영 서버·DB 이전 완료</h3>
-                        <p>만료된 Railway 체험 환경에서 Render Free, TiDB Cloud Starter Free, 자동 핑 체계로 무중단 무료 이전을 마쳤습니다.</p>
-                    </article>
-                    <article class="rm-card">
-                        <div class="rm-meta">
-                            <span>2026.12</span>
-                            <span class="rm-badge done">DONE</span>
-                        </div>
-                        <h3>위치 기반 실시간 날씨 위젯 탑재</h3>
-                        <p>서버 부담 없는 브라우저 기반 Open-Meteo 연동과 15분 캐시를 적용해 첫 화면 FIG 01 아래에 컴팩트 위젯을 구현했습니다.</p>
-                    </article>
+                <div class="rm-body">
+                    <span class="rm-badge">
+                        <span class="rm-live-dot" aria-hidden="true"></span>
+                        현재 도전 과제
+                    </span>
+                    <h2 class="rm-heading">개발자로 여러 과제를 탐구 중</h2>
                 </div>
-            </div>
-        </section>
+            </article>
 
-        <section id="next" class="rm-section">
-            <div class="container">
-                <div class="section-header">
-                    <span class="section-num">03 // UPCOMING</span>
-                    <h2 class="section-title">향후 추진 과제</h2>
+            <article class="rm-card is-next is-reverse">
+                <div class="rm-media">
+                    <img th:src="@{/img/roadmap/next-lab.gif}" alt="Lab on a chip 연구를 해보고 싶어">
                 </div>
-                <div class="rm-grid">
-                    <article class="rm-card">
-                        <div class="rm-meta">
-                            <span>PLANNED</span>
-                            <span class="rm-badge next">NEXT</span>
-                        </div>
-                        <h3>안내 비서 제니(Jenny) 플로팅 위젯</h3>
-                        <p>현재 페이지·로그인 상태를 인식해 음성(TTS/STT)과 말풍선으로 메뉴를 안내하는 경량 클라이언트 위젯을 연동할 예정입니다.</p>
-                    </article>
-                    <article class="rm-card">
-                        <div class="rm-meta">
-                            <span>PLANNED</span>
-                            <span class="rm-badge next">NEXT</span>
-                        </div>
-                        <h3>소셜 로그인 및 단일 관리자 체계</h3>
-                        <p>Google·Naver·Kakao 간편 로그인을 추가하고, 인증된 관리자 이메일 환경변수 기반으로 권한 체계를 단순화할 예정입니다.</p>
-                    </article>
+                <div class="rm-body">
+                    <span class="rm-badge">향후 추진 과제</span>
+                    <h2 class="rm-heading">Lab on a chip 연구를 해보고 싶어</h2>
                 </div>
-            </div>
+            </article>
         </section>
     </main>
-
-    <div th:replace="~{fragments/footer :: footerFragment}"></div>
 </body>
 </html>
