@@ -12,8 +12,9 @@
 
   const MENUS = [
     { key: "home", label: "홈", href: "/" },
+    { key: "footprint", label: "발자취", href: "/footprint" },
     { key: "curriculum", label: "과정 소개", href: "/curriculum" },
-    { key: "roadmap", label: "로드맵", href: "/roadmap" },
+    { key: "roadmap", label: "5개년 계획", href: "/roadmap" },
     { key: "notice", label: "공지사항", href: "/question/list?board=notice" },
     { key: "free", label: "자유게시판", href: "/question/list?board=free" },
     { key: "youtube", label: "유튜브", href: YOUTUBE_URL, external: true },
@@ -35,8 +36,9 @@
     const path = window.location.pathname || "/";
     const qs = window.location.search || "";
     if (path === "/" || path === "/index") return { key: "home", label: "홈", isLanding: true };
+    if (path.startsWith("/footprint")) return { key: "footprint", label: "발자취", isLanding: false };
     if (path.startsWith("/curriculum")) return { key: "curriculum", label: "과정 소개", isLanding: false };
-    if (path.startsWith("/roadmap")) return { key: "roadmap", label: "로드맵", isLanding: false };
+    if (path.startsWith("/roadmap")) return { key: "roadmap", label: "5개년 계획", isLanding: false };
     if (path.startsWith("/question")) {
       if (qs.includes("board=notice")) return { key: "notice", label: "공지사항", isLanding: false };
       return { key: "free", label: "자유게시판", isLanding: false };
@@ -131,11 +133,11 @@
       if (!isDocked) {
         const leftCol = document.createElement("div");
         leftCol.className = "jenny-menu-col";
-        MENUS.slice(0, 3).forEach((m) => leftCol.appendChild(buildKeycap(m, page.key)));
+        MENUS.slice(0, 4).forEach((m) => leftCol.appendChild(buildKeycap(m, page.key)));
 
         const rightCol = document.createElement("div");
         rightCol.className = "jenny-menu-col";
-        MENUS.slice(3).forEach((m) => rightCol.appendChild(buildKeycap(m, page.key)));
+        MENUS.slice(4).forEach((m) => rightCol.appendChild(buildKeycap(m, page.key)));
 
         shell.appendChild(leftCol);
         shell.appendChild(frame);
@@ -266,10 +268,12 @@
       let reply;
       if (offTopic) {
         reply = "저는 차이콥 박사님의 비서로서 현재 연구소 견학을 도와드리고 있어 사적인 대화는 하지 않습니다.";
+      } else if (/발자취|이력|과거|생명|건물|mba|법학|요리|농부|과학영농/.test(q)) {
+        reply = "발자취 페이지에서 걸어온 길, 걷는 중, 걸어갈 길까지 나의 삶과 생각을 담백하게 보실 수 있습니다.";
       } else if (/과정|커리큘럼|과목|공부|수업|노드/.test(q)) {
         reply = "과정 소개 페이지에서는 28주 AX 통합 커리큘럼과 실시간 AI 에이전트 노드 네트워크를 보실 수 있습니다.";
-      } else if (/로드맵|계획|미래|성과|진행/.test(q)) {
-        reply = "로드맵 페이지에 현재 도전 과제, 그간의 성과, 향후 추진 과제가 정리되어 있습니다.";
+      } else if (/로드맵|5개년|계획|미래|성과|진행|칩|lab/.test(q)) {
+        reply = "향후 5개년 계획 페이지에 그간의 성과, 현재 도전 과제, 향후 추진 과제가 정리되어 있습니다.";
       } else if (/공지/.test(q)) {
         reply = "공지사항 게시판에서 주요 안내 사항을 확인하실 수 있습니다.";
       } else if (/자유|게시판|글/.test(q)) {
