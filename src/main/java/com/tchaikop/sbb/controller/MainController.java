@@ -20,4 +20,9 @@ public class MainController {
     public String roadmap() {
         return "roadmap";
     }
+
+    @GetMapping("/footprint")
+    public String footprint() {
+        return "footprint";
+    }
 }
