@@ -1,6 +1,5 @@
 package com.tchaikop.sbb.controller;
 
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
@@ -53,12 +52,12 @@ public class JennyChatController {
         .build();
 
     @PostMapping("/api/jenny/chat")
-    public ResponseEntity> chat(@RequestBody Map<String, Object> payload) {
+    public Map chat(@RequestBody Map payload) {
         String message = String.valueOf(payload.getOrDefault("message", "")).trim();
         String currentPath = String.valueOf(payload.getOrDefault("currentPath", "/"));
 
         if (message.isEmpty()) {
-            return ResponseEntity.ok(Map.of("reply", "궁금하신 내용을 편하게 말씀해 주세요."));
+            return Map.of("reply", "궁금하신 내용을 편하게 말씀해 주세요.");
         }
         if (message.length() > 500) {
             message = message.substring(0, 500);
@@ -66,7 +65,7 @@ public class JennyChatController {
 
         String apiKey = System.getenv("GEMINI_API_KEY");
         if (apiKey == null || apiKey.isBlank()) {
-            return ResponseEntity.ok(Map.of("reply", "지금 AI 대화 연결을 준비 중입니다. 잠시 후 다시 말씀해 주세요."));
+            return Map.of("reply", "지금 AI 대화 연결을 준비 중입니다. 잠시 후 다시 말씀해 주세요.");
         }
 
         try {
@@ -87,17 +86,17 @@ public class JennyChatController {
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             if (response.statusCode() != 200) {
                 System.err.println("[JennyChat] HTTP " + response.statusCode() + ": " + response.body());
-                return ResponseEntity.ok(Map.of("reply", "잠깐 답변을 정리하는 데 시간이 걸리네요. 조금 뒤에 다시 물어봐 주세요."));
+                return Map.of("reply", "잠깐 답변을 정리하는 데 시간이 걸리네요. 조금 뒤에 다시 물어봐 주세요.");
             }
 
             String reply = extractFirstText(response.body());
             if (reply == null || reply.isBlank()) {
-                return ResponseEntity.ok(Map.of("reply", "다시 한 번만 말씀해 주시면 더 정확히 안내해 드릴게요."));
+                return Map.of("reply", "다시 한 번만 말씀해 주시면 더 정확히 안내해 드릴게요.");
             }
-            return ResponseEntity.ok(Map.of("reply", reply.trim()));
+            return Map.of("reply", reply.trim());
         } catch (Exception e) {
             System.err.println("[JennyChat] Error: " + e.getMessage());
-            return ResponseEntity.ok(Map.of("reply", "잠시 연결이 고르지 않습니다. 위 메뉴나 옆 버튼으로 원하시는 곳을 먼저 둘러보셔도 좋습니다."));
+            return Map.of("reply", "잠시 연결이 고르지 않습니다. 위 메뉴나 옆 버튼으로 원하시는 곳을 먼저 둘러보셔도 좋습니다.");
         }
     }
 
