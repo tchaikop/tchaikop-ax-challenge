@@ -11,7 +11,6 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -87,6 +86,7 @@ public class JennyChatController {
 
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             if (response.statusCode() != 200) {
+                System.err.println("[JennyChat] HTTP " + response.statusCode() + ": " + response.body());
                 return ResponseEntity.ok(Map.of("reply", "잠깐 답변을 정리하는 데 시간이 걸리네요. 조금 뒤에 다시 물어봐 주세요."));
             }
 
@@ -96,6 +96,7 @@ public class JennyChatController {
             }
             return ResponseEntity.ok(Map.of("reply", reply.trim()));
         } catch (Exception e) {
+            System.err.println("[JennyChat] Error: " + e.getMessage());
             return ResponseEntity.ok(Map.of("reply", "잠시 연결이 고르지 않습니다. 위 메뉴나 옆 버튼으로 원하시는 곳을 먼저 둘러보셔도 좋습니다."));
         }
     }
