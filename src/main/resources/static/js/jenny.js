@@ -1,4 +1,4 @@
-/* Tchaikop.AX — 비서 제니 리셉션 위젯 (스위스 에디토리얼 · 스크롤 자동 이동 포함) */
+/* Tchaikop.AX — 비서 제니 리셉션 위젯 (스위스 에디토리얼 · 스크롤 자동 이동 + AI 대화 연동) */
 (function () {
   const POSE_INTERVAL_MS = 4000;
   const YOUTUBE_URL = "https://www.youtube.com/@TchaikopJenny";
@@ -255,39 +255,40 @@
       div.textContent = text;
       log.appendChild(div);
       log.scrollTop = log.scrollHeight;
+      return div;
     }
 
-    addMsg("bot", `안녕하세요! 차이콥 박사님의 비서 제니입니다. 현재 보고 계신 ${page.label} 페이지 안내가 필요하시면 말씀해 주세요.`);
+    addMsg("bot", `안녕하세요! 차이콥 박사님의 비서 제니입니다. 현재 보고 계신 ${page.label} 페이지 안내가 필요하시면 편하게 말씀해 주세요.`);
 
-    function answerQuestion(raw) {
+    async function answerQuestion(raw) {
       const q = (raw || "").trim();
       if (!q) return;
       addMsg("user", q);
+      const pendingEl = addMsg("bot", "잠시만요, 생각 중입니다...");
 
-      const offTopic = /연애|나이|몇\s*살|결혼|사귀|사랑|점심|저녁|농담|비밀|돈|연봉|집\s*주소/.test(q);
-      let reply;
-      if (offTopic) {
-        reply = "저는 차이콥 박사님의 비서로서 현재 연구소 견학을 도와드리고 있어 사적인 대화는 하지 않습니다.";
-      } else if (/발자취|이력|과거|생명|건물|mba|법학|요리|농부|과학영농/.test(q)) {
-        reply = "발자취 페이지에서 걸어온 길, 걷는 중, 걸어갈 길까지 나의 삶과 생각을 담백하게 보실 수 있습니다.";
-      } else if (/과정|커리큘럼|과목|공부|수업|노드/.test(q)) {
-        reply = "과정 소개 페이지에서는 28주 AX 통합 커리큘럼과 실시간 AI 에이전트 노드 네트워크를 보실 수 있습니다.";
-      } else if (/로드맵|5개년|계획|미래|성과|진행|칩|lab/.test(q)) {
-        reply = "향후 5개년 계획 페이지에 그간의 성과, 현재 도전 과제, 향후 추진 과제가 정리되어 있습니다.";
-      } else if (/공지/.test(q)) {
-        reply = "공지사항 게시판에서 주요 안내 사항을 확인하실 수 있습니다.";
-      } else if (/자유|게시판|글/.test(q)) {
-        reply = "자유게시판에서 학습 기록과 질문 글을 자유롭게 나누실 수 있습니다.";
-      } else if (/유튜브|영상|채널/.test(q)) {
-        reply = "유튜브 버튼을 누르시면 차이콥 박사님 채널이 새 탭으로 열립니다.";
-      } else if (/날씨/.test(q)) {
-        reply = "날씨 위젯은 첫 화면 오른쪽 사진 아래에서 실시간으로 확인하실 수 있습니다.";
-      } else {
-        reply = `현재 ${page.label} 페이지에 계십니다. 옆이나 위쪽 메뉴에서 원하시는 연구실 공간으로 바로 안내해 드릴까요?`;
+      try {
+        const res = await fetch("/api/jenny/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message: q,
+            currentPath: window.location.pathname || "/"
+          })
+        });
+        if (!res.ok) throw new Error("network");
+        const data = await res.json();
+        const reply = (data && data.reply) ? String(data.reply).trim() : "다시 한 번 말씀해 주실 수 있을까요?";
+        pendingEl.textContent = reply;
+        subtitle.textContent = reply;
+        speak(reply);
+      } catch (_) {
+        const fallback = `지금 잠시 연결이 고르지 않습니다. 현재 ${page.label} 페이지의 메뉴를 통해 바로 이동하실 수 있습니다.`;
+        pendingEl.textContent = fallback;
+        subtitle.textContent = fallback;
+        speak(fallback);
       }
-      addMsg("bot", reply);
-      subtitle.textContent = reply;
-      speak(reply);
+      const log = chatPanel.querySelector("#jenny-chat-log");
+      log.scrollTop = log.scrollHeight;
     }
 
     const muteBtn = topbar.querySelector("#jenny-mute-btn");
