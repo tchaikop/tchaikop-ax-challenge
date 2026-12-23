@@ -19,8 +19,11 @@ public class SecurityConfig {
     @Bean
     SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
+            .csrf((csrf) -> csrf
+                .ignoringRequestMatchers("/api/jenny/chat")
+            )
             .authorizeHttpRequests((authorizeHttpRequests) -> authorizeHttpRequests
-                .requestMatchers("/css/**", "/js/**", "/images/**", "/img/**", "/image/**", "/assets/**", "/audio/**", "/favicon.ico", "/", "/curriculum", "/roadmap", "/footprint", "/question/list", "/question/detail/**", "/user/login", "/user/signup").permitAll()
+                .requestMatchers("/css/**", "/js/**", "/images/**", "/img/**", "/image/**", "/assets/**", "/audio/**", "/favicon.ico", "/", "/curriculum", "/roadmap", "/footprint", "/api/jenny/chat", "/question/list", "/question/detail/**", "/user/login", "/user/signup").permitAll()
                 .requestMatchers("/admin/**").hasRole("ADMIN")
                 .anyRequest().authenticated()
             )
