@@ -15,9 +15,11 @@ import java.util.Map;
 @RestController
 public class JennyChatController {
 
-    private static final String MODEL = "gemini-3.8-flash";
-    private static final String API_URL =
-        "https://generativelanguage.googleapis.com/v1beta/models/" + MODEL + ":generateContent";
+    private static final String[] MODELS = {
+        "gemini-3.5-flash-lite",
+        "gemini-3.6-flash",
+        "gemini-3.8-flash"
+    };
 
     private static final String SYSTEM_PROMPT = """
         당신은 차이콥 연구소 홈페이지(Tchaikop.AX)의 안내 비서 '비서 제니'입니다.
@@ -48,7 +50,7 @@ public class JennyChatController {
         """;
 
     private final HttpClient httpClient = HttpClient.newBuilder()
-        .connectTimeout(Duration.ofSeconds(10))
+        .connectTimeout(Duration.ofSeconds(8))
         .build();
 
     @PostMapping("/api/jenny/chat")
@@ -68,36 +70,38 @@ public class JennyChatController {
             return Map.of("reply", "지금 AI 대화 연결을 준비 중입니다. 잠시 후 다시 말씀해 주세요.");
         }
 
-        try {
-            String userText = "[현재 페이지: " + currentPath + "]\n방문자 질문: " + message;
-            String body = "{"
-                + "\"system_instruction\":{\"parts\":[{\"text\":" + jsonString(SYSTEM_PROMPT) + "}]},"
-                + "\"contents\":[{\"role\":\"user\",\"parts\":[{\"text\":" + jsonString(userText) + "}]}],"
-                + "\"generationConfig\":{\"temperature\":0.7,\"maxOutputTokens\":220}"
-                + "}";
+        String userText = "[현재 페이지: " + currentPath + "]\n방문자 질문: " + message;
+        String body = "{"
+            + "\"system_instruction\":{\"parts\":[{\"text\":" + jsonString(SYSTEM_PROMPT) + "}]},"
+            + "\"contents\":[{\"role\":\"user\",\"parts\":[{\"text\":" + jsonString(userText) + "}]}],"
+            + "\"generationConfig\":{\"temperature\":0.7,\"maxOutputTokens\":220}"
+            + "}";
 
-            HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(API_URL + "?key=" + apiKey))
-                .timeout(Duration.ofSeconds(15))
-                .header("Content-Type", "application/json; charset=UTF-8")
-                .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8))
-                .build();
+        for (String model : MODELS) {
+            String url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + apiKey;
+            try {
+                HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(url))
+                    .timeout(Duration.ofSeconds(12))
+                    .header("Content-Type", "application/json; charset=UTF-8")
+                    .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8))
+                    .build();
 
-            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-            if (response.statusCode() != 200) {
-                System.err.println("[JennyChat] HTTP " + response.statusCode() + ": " + response.body());
-                return Map.of("reply", "잠깐 답변을 정리하는 데 시간이 걸리네요. 조금 뒤에 다시 물어봐 주세요.");
+                HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+                if (response.statusCode() == 200) {
+                    String reply = extractFirstText(response.body());
+                    if (reply != null && !reply.isBlank()) {
+                        return Map.of("reply", reply.trim());
+                    }
+                } else {
+                    System.err.println("[JennyChat] " + model + " HTTP " + response.statusCode());
+                }
+            } catch (Exception e) {
+                System.err.println("[JennyChat] " + model + " Error: " + e.getMessage());
             }
-
-            String reply = extractFirstText(response.body());
-            if (reply == null || reply.isBlank()) {
-                return Map.of("reply", "다시 한 번만 말씀해 주시면 더 정확히 안내해 드릴게요.");
-            }
-            return Map.of("reply", reply.trim());
-        } catch (Exception e) {
-            System.err.println("[JennyChat] Error: " + e.getMessage());
-            return Map.of("reply", "잠시 연결이 고르지 않습니다. 위 메뉴나 옆 버튼으로 원하시는 곳을 먼저 둘러보셔도 좋습니다.");
         }
+
+        return Map.of("reply", "잠깐 답변을 정리하는 데 시간이 걸리네요. 조금 뒤에 다시 물어봐 주세요.");
     }
 
     private String jsonString(String s) {
