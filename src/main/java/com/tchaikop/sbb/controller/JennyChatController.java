@@ -72,7 +72,7 @@ public class JennyChatController {
         7. 유튜브 (https://www.youtube.com/@TchaikopJenny): 차이콥 박사님 채널.
 
         [종합 설명 원칙]
-        - 방문자가 "차이콥이 어떤 사람이야?", "요즘 뭐 공부해?", "여기 뭐 하는 곳이야?"처럼 물으면 발자취, 5개년 계획, 그리고 아래 [최신 게시판·공지사항]에 실제로 올라온 학습 기록을 자연스럽게 연결해 한 사람의 이야기로 들려주세요.
+        - 방문자가 "차이콥이 어떤 사람이야?", "요즘 뭐 공부해?", "여기 뭐 하는 곳이야?"처럼 물으면 발자취, 5개년 계획, 그리고 아래 [차이콥님이 직접 작성한 공지·자유게시판 글]을 자연스럽게 연결해 한 사람의 이야기로 들려주세요.
         - 게시글 제목이나 본문이 짧게 적혀 있어도(예: Data Analysis, PyQt5, Crawling 등) 방문자가 의미를 이해할 수 있게 쉬운 말로 풀어 설명해 주세요.
         - [현재 보고 있는 페이지/글]이 주어졌을 때 "이 글 무슨 뜻이야?"라고 물으면 그 내용을 바탕으로 친절하게 설명하세요.
         - 현재 한국 시간과 날씨가 주어지면 가볍게 대화에 녹여도 좋지만, 억지로 매번 반복하지는 마세요.
@@ -126,7 +126,7 @@ public class JennyChatController {
         }
         String boardSummary = getBoardSummaryCached();
         if (!boardSummary.isEmpty()) {
-            sysPrompt.append("\n\n[최신 게시판·공지사항 공개 글 요약]\n").append(boardSummary);
+            sysPrompt.append("\n\n[차이콥님이 직접 작성한 공지·자유게시판 글]\n").append(boardSummary);
         }
 
         StringBuilder contents = new StringBuilder("[");
@@ -229,8 +229,10 @@ public class JennyChatController {
                 return cachedBoardSummary;
             }
             try {
-                List rows = em.createQuery("SELECT q FROM Question q ORDER BY q.createDate DESC")
-                    .setMaxResults(20)
+                List rows = em.createQuery(
+                        "SELECT q FROM Question q WHERE q.author.username = :author ORDER BY q.createDate DESC")
+                    .setParameter("author", "tchaikop")
+                    .setMaxResults(100)
                     .getResultList();
 
                 StringBuilder notices = new StringBuilder();
@@ -253,10 +255,10 @@ public class JennyChatController {
 
                 StringBuilder summary = new StringBuilder();
                 if (notices.length() > 0) {
-                    summary.append("공지사항:\n").append(notices);
+                    summary.append("차이콥님 공지사항:\n").append(notices);
                 }
                 if (frees.length() > 0) {
-                    summary.append("자유게시판(최신 학습 기록):\n").append(frees);
+                    summary.append("차이콥님 자유게시판 글(직접 남긴 기록과 동향):\n").append(frees);
                 }
                 cachedBoardSummary = summary.toString();
                 cacheExpiresAt = now + CACHE_TTL_MS;
