@@ -1,4 +1,4 @@
-/* Tchaikop.AX — 비서 제니 리셉션 위젯 v2.1 (추천 질문 버튼 + 새 대화 + 첫 방문 인사) */
+/* Tchaikop.AX — 비서 제니 리셉션 위젯 v2.2 (자연스러운 추천 질문 + 깔끔한 대화창) */
 (function () {
   const POSE_INTERVAL_MS = 4000;
   const YOUTUBE_URL = "https://www.youtube.com/@TchaikopJenny";
@@ -22,9 +22,9 @@
   ];
 
   const QUICK_CHIPS = [
-    { label: "차이콥님은 어떤 분?", prompt: "차이콥님이 어떤 분인지 발자취랑 요즘 공부 기준으로 소개해 주세요." },
-    { label: "요즘 공부하는 건?", prompt: "자유게시판 글을 기준으로 요즘 어떤 걸 공부하고 있는지 쉽게 알려 주세요." },
-    { label: "5개년 계획 요약", prompt: "향후 5개년 계획을 짧고 쉽게 요약해 주세요." },
+    { label: "차이콥님은 어떤 분?", prompt: "차이콥님은 어떤 분이에요?" },
+    { label: "요즘 공부하는 건?", prompt: "요즘 어떤 공부를 하고 계세요?" },
+    { label: "5개년 계획 요약", prompt: "향후 5개년 계획을 쉽게 알려 주세요." },
     { label: "자유게시판 가줘", prompt: "자유게시판으로 이동해 주세요." }
   ];
 
@@ -347,10 +347,6 @@
           <button type="button" class="jenny-icon-btn" id="jenny-chat-close" title="대화 닫기">×</button>
         </span>
       </div>
-      <div class="jenny-voice-row">
-        <select class="jenny-voice-select" id="jenny-voice-select" aria-label="목소리 선택"></select>
-        <button type="button" class="jenny-mini-btn" id="jenny-voice-test">미리듣기</button>
-      </div>
       <div class="jenny-chat-log" id="jenny-chat-log"></div>
       <div class="jenny-chips" id="jenny-chips"></div>
       <div class="jenny-chat-input-row">
@@ -394,37 +390,21 @@
       window.addEventListener("scroll", dockOnScroll, { passive: true });
     }
 
-    // 목소리 목록 (Google 한국의 ko-KR 기본 선택)
-    const voiceSelect = chatPanel.querySelector("#jenny-voice-select");
-    let koVoices = [];
-
-    function populateVoices() {
+    // 고정 한국어 음성 자동 선택 (Google 한국의 ko-KR 우선)
+    let preferredVoice = null;
+    function pickKoreanVoice() {
       try {
         if (!window.speechSynthesis) return;
         const all = window.speechSynthesis.getVoices() || [];
-        koVoices = all.filter((v) => (v.lang || "").toLowerCase().startsWith("ko"));
-        voiceSelect.innerHTML = "";
-        if (koVoices.length === 0) {
-          const opt = document.createElement("option");
-          opt.textContent = "한국어 음성 준비 중";
-          voiceSelect.appendChild(opt);
-          return;
-        }
-        let defaultIdx = 0;
-        koVoices.forEach((v, i) => {
-          const opt = document.createElement("option");
-          opt.value = String(i);
-          opt.textContent = `${v.name} (${v.lang})`;
-          voiceSelect.appendChild(opt);
-          if (/google\s*(한국|korean)/i.test(v.name)) defaultIdx = i;
-        });
-        voiceSelect.selectedIndex = defaultIdx;
+        const koVoices = all.filter((v) => (v.lang || "").toLowerCase().startsWith("ko"));
+        if (koVoices.length === 0) return;
+        preferredVoice = koVoices.find((v) => /google\s*(한국|korean)/i.test(v.name)) || koVoices[0];
       } catch (_) {}
     }
-    populateVoices();
+    pickKoreanVoice();
     try {
       if (window.speechSynthesis && "onvoiceschanged" in window.speechSynthesis) {
-        window.speechSynthesis.onvoiceschanged = populateVoices;
+        window.speechSynthesis.onvoiceschanged = pickKoreanVoice;
       }
     } catch (_) {}
 
@@ -432,12 +412,12 @@
       if (isMuted) return;
       try {
         if (!window.speechSynthesis) return;
+        if (!preferredVoice) pickKoreanVoice();
         window.speechSynthesis.cancel();
         const utt = new SpeechSynthesisUtterance(text);
         utt.lang = "ko-KR";
         utt.rate = 1.03;
-        const idx = parseInt(voiceSelect.value || "0", 10);
-        if (koVoices[idx]) utt.voice = koVoices[idx];
+        if (preferredVoice) utt.voice = preferredVoice;
         window.speechSynthesis.speak(utt);
       } catch (_) {}
     }
@@ -462,7 +442,6 @@
       );
     }
 
-    // 이전 대화 복원 또는 시간대별 첫인사
     const history = loadHistory();
     if (history.length > 0) {
       history.forEach((h) => addMsg(h.role === "user" ? "user" : "bot", h.text));
@@ -470,7 +449,6 @@
       showInitialGreeting();
     }
 
-    // 새 대화 버튼
     chatPanel.querySelector("#jenny-chat-reset").addEventListener("click", () => {
       try { sessionStorage.removeItem(KEY_HISTORY); } catch (_) {}
       const log = chatPanel.querySelector("#jenny-chat-log");
@@ -573,13 +551,6 @@
     chatPanel.querySelector("#jenny-chat-close").addEventListener("click", () => {
       chatPanel.classList.remove("is-open");
       safeSet(sessionStorage, KEY_CHAT_OPEN, "0");
-    });
-
-    chatPanel.querySelector("#jenny-voice-test").addEventListener("click", () => {
-      const prevMuted = isMuted;
-      isMuted = false;
-      speak("안녕하세요, 차이콥 박사님의 비서 제니입니다.");
-      isMuted = prevMuted;
     });
 
     const inputEl = chatPanel.querySelector("#jenny-chat-input");
