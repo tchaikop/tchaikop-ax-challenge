@@ -1,751 +1,550 @@
-/* Tchaikop.AX — 비서 제니 리셉션 위젯 v2.3 (드래그 이동 + 위치 기억 + 자연스러운 대화창) */
-(function () {
-  const POSE_INTERVAL_MS = 4000;
-  const YOUTUBE_URL = "https://www.youtube.com/@TchaikopJenny";
+/* Tchaikop.AX — Swiss Editorial Styles (Lab Pulse 1:1 + AI Network + Jenny Receptionist) */
 
-  const POSES = [
-    "/img/jenny/pose1.gif",
-    "/img/jenny/pose2.gif",
-    "/img/jenny/pose3.gif",
-    "/img/jenny/pose4.gif"
-  ];
+.lp-card {
+  width: 100%;
+  max-width: 340px;
+  aspect-ratio: 1 / 1;
+  background: #ffffff;
+  border: 1.5px solid #111827;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 16px;
+  box-sizing: border-box;
+  margin-top: 16px;
+}
+[data-theme="dark"] .lp-card {
+  background: #111827;
+  border-color: #334155;
+  color: #f8fafc;
+}
+.lp-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.lp-title {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #111827;
+}
+[data-theme="dark"] .lp-title { color: #f8fafc; }
+.lp-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #059669;
+  letter-spacing: 0.06em;
+}
+.lp-dot, .an-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #10b981;
+  display: inline-block;
+  animation: tkPulseDot 1.8s infinite ease-in-out;
+}
+@keyframes tkPulseDot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.8); }
+}
+.lp-scope-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 10px 0;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  overflow: hidden;
+}
+[data-theme="dark"] .lp-scope-wrap {
+  background: #0f172a;
+  border-color: #1e293b;
+}
+.lp-canvas { width: 100%; height: 100%; display: block; }
+.lp-meta { display: flex; flex-direction: column; gap: 7px; }
+.lp-progress-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 12px;
+}
+.lp-label { color: #475569; font-weight: 600; }
+[data-theme="dark"] .lp-label { color: #94a3b8; }
+.lp-pct { color: #0047ff; font-size: 14px; font-weight: 800; }
+[data-theme="dark"] .lp-pct { color: #60a5fa; }
+.lp-bar {
+  width: 100%;
+  height: 6px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+[data-theme="dark"] .lp-bar { background: #1e293b; }
+.lp-bar-fill {
+  display: block;
+  height: 100%;
+  background: #0047ff;
+  transition: width 0.6s ease;
+}
+.lp-foot {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10.5px;
+  color: #64748b;
+  letter-spacing: 0.01em;
+}
 
-  const MENUS = [
-    { key: "home", label: "홈", href: "/" },
-    { key: "footprint", label: "발자취", href: "/footprint" },
-    { key: "curriculum", label: "과정 소개", href: "/curriculum" },
-    { key: "roadmap", label: "5개년 계획", href: "/roadmap" },
-    { key: "notice", label: "공지사항", href: "/question/list?board=notice" },
-    { key: "free", label: "자유게시판", href: "/question/list?board=free" },
-    { key: "youtube", label: "유튜브", href: YOUTUBE_URL, external: true },
-    { key: "chat", label: "비서와 직접 대화", isChat: true }
-  ];
+.an-card {
+  position: relative;
+  width: 100%;
+  border: 1.5px solid #111827;
+  background: #090f1f;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+[data-theme="dark"] .an-card { border-color: #334155; }
+.an-canvas {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 360 / 460;
+  display: block;
+}
+.an-caption {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  background: #0b1224;
+  border-top: 1px solid rgba(148, 163, 184, 0.22);
+  color: #e2e8f0;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.an-label { display: inline-flex; align-items: center; gap: 6px; }
+.an-metrics { color: #93c5fd; font-variant-numeric: tabular-nums; }
 
-  const QUICK_CHIPS = [
-    { label: "차이콥님은 어떤 분?", prompt: "차이콥님은 어떤 분이에요?" },
-    { label: "요즘 공부하는 건?", prompt: "요즘 어떤 공부를 하고 계세요?" },
-    { label: "5개년 계획 요약", prompt: "향후 5개년 계획을 쉽게 알려 주세요." },
-    { label: "자유게시판 가줘", prompt: "자유게시판으로 이동해 주세요." }
-  ];
+#jenny-widget-root {
+  position: fixed;
+  z-index: 950;
+  pointer-events: none;
+  font-family: system-ui, -apple-system, "Pretendard", "Noto Sans KR", sans-serif;
+}
 
-  const KEY_CLOSED = "tchaikop_jenny_closed";
-  const KEY_MUTED = "tchaikop_jenny_muted";
-  const KEY_NAV_COUNT = "tchaikop_jenny_nav_count";
-  const KEY_HISTORY = "tchaikop_jenny_history";
-  const KEY_WEATHER = "tchaikop_jenny_weather";
-  const KEY_CHAT_OPEN = "tchaikop_jenny_chat_open";
-  const KEY_VISIT_DATE = "tchaikop_jenny_visit_date";
-  const KEY_CHAT_POS = "tchaikop_jenny_chat_pos";
-  const MAX_HISTORY = 6;
+#jenny-widget-root.is-hidden .jenny-shell {
+  display: none !important;
+}
+#jenny-widget-root.is-hidden {
+  inset: auto 16px 16px auto !important;
+  transform: none !important;
+}
 
-  function safeGet(storage, key) {
-    try { return storage.getItem(key); } catch (_) { return null; }
+#jenny-widget-root.stage-landing {
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 72px 16px 16px;
+}
+#jenny-widget-root.stage-landing .jenny-shell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 14px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  box-shadow: 0 32px 72px rgba(15, 23, 42, 0.28), 0 8px 20px rgba(15, 23, 42, 0.14);
+  pointer-events: auto;
+  transition: transform 0.35s ease, opacity 0.25s ease;
+}
+[data-theme="dark"] #jenny-widget-root.stage-landing .jenny-shell {
+  background: rgba(15, 23, 42, 0.76);
+  border-color: rgba(148, 163, 184, 0.25);
+}
+
+#jenny-widget-root.stage-docked.dock-right {
+  top: 50%;
+  right: 16px;
+  left: auto;
+  bottom: auto;
+  transform: translateY(-50%);
+}
+#jenny-widget-root.stage-docked.dock-left {
+  top: 50%;
+  left: 16px;
+  right: auto;
+  bottom: auto;
+  transform: translateY(-50%);
+}
+#jenny-widget-root.stage-docked .jenny-shell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: auto;
+  transition: transform 0.35s ease;
+}
+#jenny-widget-root.stage-docked.dock-left .jenny-shell {
+  flex-direction: row-reverse;
+}
+
+.jenny-frame {
+  position: relative;
+  width: 280px;
+  aspect-ratio: 3 / 4;
+  border: 2px solid #0f172a;
+  border-radius: 6px;
+  background: #f8fafc;
+  overflow: hidden;
+  box-shadow:
+    0 0 0 4px rgba(255, 255, 255, 0.96),
+    0 24px 52px rgba(15, 23, 42, 0.36),
+    0 8px 18px rgba(15, 23, 42, 0.22);
+}
+#jenny-widget-root.stage-docked .jenny-frame {
+  width: 190px;
+  box-shadow:
+    0 0 0 3px rgba(255, 255, 255, 0.95),
+    0 18px 38px rgba(15, 23, 42, 0.28),
+    0 6px 14px rgba(15, 23, 42, 0.16);
+}
+[data-theme="dark"] .jenny-frame {
+  border-color: #64748b;
+  background: #0f172a;
+  box-shadow:
+    0 0 0 3px rgba(15, 23, 42, 0.9),
+    0 24px 52px rgba(0, 0, 0, 0.55);
+}
+
+.jenny-pose-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  opacity: 1;
+  transform: scale(1) translate3d(0, 0, 0);
+  transition: opacity 0.45s ease, transform 0.65s ease;
+  animation: jennyBreath 5.2s ease-in-out infinite;
+}
+.jenny-pose-img.is-swapping {
+  opacity: 0.35;
+  transform: scale(1.045) translate3d(0, 0, 0);
+}
+@keyframes jennyBreath {
+  0%, 100% { transform: scale(1) translate3d(0, 0, 0); }
+  50% { transform: scale(1.015) translate3d(0, -2px, 0); }
+}
+
+.jenny-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.45) 48%,
+    rgba(96, 165, 250, 0.18) 56%,
+    transparent 76%
+  );
+  transform: translate3d(-120%, 0, 0);
+}
+.jenny-sheen.is-firing {
+  animation: jennySweep 0.72s ease-out forwards;
+}
+@keyframes jennySweep {
+  0% { transform: translate3d(-120%, 0, 0); }
+  100% { transform: translate3d(120%, 0, 0); }
+}
+
+.jenny-topbar {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  z-index: 5;
+}
+.jenny-badge {
+  background: rgba(255, 255, 255, 0.94);
+  color: #111827;
+  border: 1px solid #94a3b8;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.14);
+}
+.jenny-top-actions { display: flex; gap: 5px; }
+.jenny-icon-btn {
+  width: 26px;
+  height: 26px;
+  border: 1px solid #94a3b8;
+  background: rgba(255, 255, 255, 0.96);
+  color: #111827;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.14);
+}
+.jenny-icon-btn:hover { background: #111827; color: #ffffff; border-color: #111827; }
+
+.jenny-subtitle {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  background: rgba(15, 23, 42, 0.9);
+  color: #f8fafc;
+  font-size: 11.5px;
+  line-height: 1.38;
+  padding: 8px 10px;
+  text-align: center;
+  word-break: keep-all;
+}
+#jenny-widget-root.stage-docked .jenny-subtitle {
+  font-size: 10.5px;
+  padding: 6px 8px;
+}
+
+.jenny-menu-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 6;
+}
+#jenny-widget-root.stage-docked .jenny-menu-col { gap: 6px; }
+.jenny-keycap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 96px;
+  padding: 9px 12px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+  color: #0f172a;
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  border-bottom: 4px solid #94a3b8;
+  border-radius: 6px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 7px 14px rgba(15, 23, 42, 0.16);
+  cursor: pointer;
+  transition: transform 0.14s ease, border-bottom-width 0.14s ease, box-shadow 0.14s ease;
+  white-space: nowrap;
+}
+#jenny-widget-root.stage-docked .jenny-keycap {
+  min-width: 82px;
+  padding: 6px 9px;
+  font-size: 11px;
+  border-bottom-width: 3px;
+}
+.jenny-keycap:hover {
+  transform: translateY(-2px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), 0 10px 18px rgba(15, 23, 42, 0.22);
+}
+.jenny-keycap:active {
+  transform: translateY(2px);
+  border-bottom-width: 1px;
+  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.14);
+}
+.jenny-keycap.is-active {
+  background: #111827;
+  color: #ffffff;
+  border-color: #111827;
+  border-bottom-color: #020617;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 7px 14px rgba(15, 23, 42, 0.24);
+}
+.jenny-keycap.is-primary {
+  background: #0047ff;
+  color: #ffffff;
+  border-color: #0038cc;
+  border-bottom-color: #002799;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 7px 16px rgba(0, 71, 255, 0.32);
+}
+.jenny-yt-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #dc2626;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.jenny-chat-panel {
+  position: fixed;
+  left: 20px;
+  bottom: 20px;
+  width: 310px;
+  max-width: calc(100vw - 24px);
+  background: #ffffff;
+  border: 2px solid #0f172a;
+  box-shadow: 0 20px 44px rgba(15, 23, 42, 0.28);
+  pointer-events: auto;
+  display: none;
+  flex-direction: column;
+  z-index: 1050;
+}
+.jenny-chat-panel.is-open { display: flex; }
+[data-theme="dark"] .jenny-chat-panel {
+  background: #111827;
+  border-color: #475569;
+  color: #f8fafc;
+}
+.jenny-chat-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 13px;
+  font-weight: 800;
+}
+[data-theme="dark"] .jenny-chat-head {
+  border-bottom-color: #334155;
+}
+.jenny-chat-log {
+  height: 190px;
+  overflow-y: auto;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 12px;
+}
+.jenny-msg {
+  padding: 7px 9px;
+  line-height: 1.45;
+  max-width: 90%;
+  border-radius: 4px;
+  word-break: keep-all;
+}
+.jenny-msg.bot {
+  align-self: flex-start;
+  background: #f1f5f9;
+  color: #0f172a;
+  border: 1px solid #e2e8f0;
+}
+.jenny-msg.user {
+  align-self: flex-end;
+  background: #0047ff;
+  color: #ffffff;
+}
+.jenny-chat-input-row {
+  display: flex;
+  gap: 6px;
+  padding: 8px 10px;
+  border-top: 1px solid #e2e8f0;
+}
+[data-theme="dark"] .jenny-chat-input-row {
+  border-top-color: #334155;
+}
+.jenny-chat-input {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  padding: 6px 8px;
+  border: 1px solid #cbd5e1;
+}
+.jenny-mic-btn {
+  padding: 6px 10px;
+  font-size: 11.5px;
+  font-weight: 800;
+  border: 1px solid #0038cc;
+  background: #0047ff;
+  color: #ffffff;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.jenny-mic-btn.is-listening { background: #dc2626; border-color: #991b1b; }
+
+#jenny-reopen-btn {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 940;
+  pointer-events: auto;
+  display: none !important;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 14px;
+  font-size: 12px;
+  font-weight: 800;
+  background: #111827;
+  color: #ffffff;
+  border: 1.5px solid #111827;
+  border-bottom: 4px solid #020617;
+  border-radius: 6px;
+  cursor: pointer;
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.25);
+}
+#jenny-widget-root.is-hidden #jenny-reopen-btn {
+  display: inline-flex !important;
+}
+
+.nav-yt-link { display: inline-flex; align-items: center; gap: 4px; }
+
+@media (max-width: 1180px) {
+  #jenny-widget-root.stage-docked.dock-right,
+  #jenny-widget-root.stage-docked.dock-left {
+    top: auto;
+    bottom: 12px;
+    right: 12px;
+    left: auto;
+    transform: none;
   }
-  function safeSet(storage, key, val) {
-    try { storage.setItem(key, val); } catch (_) {}
+  #jenny-widget-root.stage-docked .jenny-shell,
+  #jenny-widget-root.stage-docked.dock-left .jenny-shell {
+    flex-direction: row;
   }
-
-  function injectExtraStyles() {
-    if (document.getElementById("jenny-v2-extra-style")) return;
-    const style = document.createElement("style");
-    style.id = "jenny-v2-extra-style";
-    style.textContent = `
-      .jenny-chat-panel {
-        position: fixed !important;
-        left: 20px;
-        bottom: 20px;
-        right: auto;
-        top: auto;
-        transform: none !important;
-        z-index: 1050 !important;
-        touch-action: none;
-      }
-      .jenny-chat-head {
-        cursor: grab;
-        user-select: none;
-        -webkit-user-select: none;
-        touch-action: none;
-      }
-      .jenny-chat-head:active {
-        cursor: grabbing;
-      }
-      .jenny-drag-hint {
-        font-size: 10px;
-        font-weight: 500;
-        color: #64748b;
-        margin-left: 6px;
-      }
-      .jenny-head-actions {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-      }
-      .jenny-reset-btn {
-        font-size: 11px;
-        font-weight: 600;
-        padding: 3px 8px;
-        border-radius: 999px;
-        border: 1px solid rgba(148, 163, 184, 0.5);
-        background: transparent;
-        color: inherit;
-        cursor: pointer;
-        white-space: nowrap;
-        line-height: 1.2;
-      }
-      .jenny-reset-btn:hover {
-        background: rgba(0, 71, 255, 0.1);
-        border-color: #0047ff;
-      }
-      .jenny-chips {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 5px;
-        padding: 6px 10px 4px;
-        border-top: 1px solid rgba(148, 163, 184, 0.25);
-        background: rgba(248, 250, 252, 0.7);
-      }
-      .jenny-chip {
-        font-size: 11.5px;
-        font-weight: 600;
-        padding: 4px 9px;
-        border-radius: 999px;
-        border: 1px solid #cbd5e1;
-        background: #ffffff;
-        color: #1e293b;
-        cursor: pointer;
-        white-space: nowrap;
-        line-height: 1.25;
-        transition: background 0.15s, border-color 0.15s;
-      }
-      .jenny-chip:hover {
-        background: #dbeafe;
-        border-color: #0047ff;
-        color: #0047ff;
-      }
-      body.dark-mode .jenny-drag-hint,
-      [data-theme="dark"] .jenny-drag-hint {
-        color: #94a3b8;
-      }
-      body.dark-mode .jenny-chips,
-      [data-theme="dark"] .jenny-chips {
-        background: rgba(15, 23, 42, 0.75);
-        border-top-color: rgba(100, 116, 139, 0.35);
-      }
-      body.dark-mode .jenny-chip,
-      [data-theme="dark"] .jenny-chip {
-        background: #1e293b;
-        border-color: #475569;
-        color: #f1f5f9;
-      }
-      body.dark-mode .jenny-chip:hover,
-      [data-theme="dark"] .jenny-chip:hover {
-        background: #1e3a8a;
-        border-color: #60a5fa;
-        color: #ffffff;
-      }
-      @media (max-width: 480px) {
-        .jenny-chips {
-          padding: 5px 8px 3px;
-          gap: 4px;
-        }
-        .jenny-chip {
-          font-size: 11px;
-          padding: 4px 8px;
-        }
-      }
-    `;
-    document.head.appendChild(style);
+  #jenny-widget-root.stage-docked .jenny-frame { width: 132px; }
+  #jenny-widget-root.stage-docked .jenny-menu-col { display: none; }
+}
+@media (max-width: 640px) {
+  #jenny-widget-root.stage-landing .jenny-shell {
+    flex-direction: column;
+    gap: 10px;
   }
-
-  function todayStr() {
-    const d = new Date();
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, "0");
-    const day = String(d.getDate()).padStart(2, "0");
-    return `${y}-${m}-${day}`;
+  #jenny-widget-root.stage-landing .jenny-frame { width: 240px; }
+  .jenny-menu-col {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 320px;
   }
-
-  function loadHistory() {
-    try {
-      const raw = safeGet(sessionStorage, KEY_HISTORY);
-      if (!raw) return [];
-      const arr = JSON.parse(raw);
-      return Array.isArray(arr) ? arr.slice(-MAX_HISTORY) : [];
-    } catch (_) {
-      return [];
-    }
+  .jenny-keycap { min-width: auto; padding: 7px 10px; font-size: 11px; }
+  .lp-card { max-width: 100%; }
+}
+@media (max-width: 480px) {
+  .jenny-chat-panel {
+    left: 10px;
+    right: 10px;
+    width: auto;
+    max-width: none;
   }
-
-  function saveHistory(arr) {
-    try {
-      safeSet(sessionStorage, KEY_HISTORY, JSON.stringify(arr.slice(-MAX_HISTORY)));
-    } catch (_) {}
+  .jenny-chat-log {
+    height: 170px;
   }
-
-  function clampPosition(panel, left, top) {
-    const margin = 8;
-    const w = panel.offsetWidth || 310;
-    const h = panel.offsetHeight || 360;
-    const maxLeft = Math.max(margin, window.innerWidth - w - margin);
-    const maxTop = Math.max(margin, window.innerHeight - h - margin);
-    return {
-      left: Math.min(Math.max(margin, left), maxLeft),
-      top: Math.min(Math.max(margin, top), maxTop)
-    };
-  }
-
-  function applySavedPos(panel) {
-    try {
-      const raw = safeGet(sessionStorage, KEY_CHAT_POS);
-      if (!raw) return;
-      const pos = JSON.parse(raw);
-      if (typeof pos.left === "number" && typeof pos.top === "number") {
-        const clamped = clampPosition(panel, pos.left, pos.top);
-        panel.style.left = clamped.left + "px";
-        panel.style.top = clamped.top + "px";
-        panel.style.right = "auto";
-        panel.style.bottom = "auto";
-      }
-    } catch (_) {}
-  }
-
-  function makeDraggable(panel, handle) {
-    let dragging = false;
-    let startX = 0;
-    let startY = 0;
-    let originLeft = 0;
-    let originTop = 0;
-
-    handle.addEventListener("pointerdown", (e) => {
-      if (e.target.closest("button")) return;
-      dragging = true;
-      const rect = panel.getBoundingClientRect();
-      startX = e.clientX;
-      startY = e.clientY;
-      originLeft = rect.left;
-      originTop = rect.top;
-      panel.style.left = rect.left + "px";
-      panel.style.top = rect.top + "px";
-      panel.style.right = "auto";
-      panel.style.bottom = "auto";
-      try { handle.setPointerCapture(e.pointerId); } catch (_) {}
-      e.preventDefault();
-    });
-
-    handle.addEventListener("pointermove", (e) => {
-      if (!dragging) return;
-      const dx = e.clientX - startX;
-      const dy = e.clientY - startY;
-      const clamped = clampPosition(panel, originLeft + dx, originTop + dy);
-      panel.style.left = clamped.left + "px";
-      panel.style.top = clamped.top + "px";
-    });
-
-    function endDrag(e) {
-      if (!dragging) return;
-      dragging = false;
-      try { handle.releasePointerCapture(e.pointerId); } catch (_) {}
-      const rect = panel.getBoundingClientRect();
-      safeSet(sessionStorage, KEY_CHAT_POS, JSON.stringify({ left: rect.left, top: rect.top }));
-    }
-
-    handle.addEventListener("pointerup", endDrag);
-    handle.addEventListener("pointercancel", endDrag);
-
-    window.addEventListener("resize", () => {
-      if (!panel.classList.contains("is-open")) return;
-      if (panel.style.top) {
-        const rect = panel.getBoundingClientRect();
-        const clamped = clampPosition(panel, rect.left, rect.top);
-        panel.style.left = clamped.left + "px";
-        panel.style.top = clamped.top + "px";
-      }
-    });
-  }
-
-  function detectPage() {
-    const path = window.location.pathname || "/";
-    const qs = window.location.search || "";
-    if (path === "/" || path === "/index") return { key: "home", label: "홈", isLanding: true };
-    if (path.startsWith("/footprint")) return { key: "footprint", label: "발자취", isLanding: false };
-    if (path.startsWith("/curriculum")) return { key: "curriculum", label: "과정 소개", isLanding: false };
-    if (path.startsWith("/roadmap")) return { key: "roadmap", label: "5개년 계획", isLanding: false };
-    if (path.startsWith("/question/detail")) {
-      return { key: "detail", label: "게시글", isLanding: false, isDetail: true };
-    }
-    if (path.startsWith("/question")) {
-      if (qs.includes("board=notice")) return { key: "notice", label: "공지사항", isLanding: false };
-      return { key: "free", label: "자유게시판", isLanding: false };
-    }
-    return { key: "other", label: "차이콥 연구실", isLanding: false };
-  }
-
-  function timeGreeting() {
-    const h = new Date().getHours();
-    if (h >= 5 && h < 11) return "좋은 아침이에요.";
-    if (h >= 11 && h < 17) return "편안한 오후네요.";
-    if (h >= 17 && h < 22) return "오늘 하루 수고 많으셨어요.";
-    return "늦은 시간까지 들러 주셨네요.";
-  }
-
-  function captureWeather() {
-    try {
-      const el = document.querySelector("#weather-widget, .weather-widget, [id*='weather'], [class*='weather']");
-      if (el) {
-        const text = (el.innerText || el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 120);
-        if (text.length >= 2) {
-          safeSet(sessionStorage, KEY_WEATHER, text);
-          return text;
-        }
-      }
-    } catch (_) {}
-    return safeGet(sessionStorage, KEY_WEATHER) || "";
-  }
-
-  function extractPageContext(page) {
-    let pageTitle = "";
-    let pageContent = "";
-    if (!page.isDetail) return { pageTitle, pageContent };
-    try {
-      const titleEl = document.querySelector(".detail-title, .question-title, .post-title, main h1, main h2, h1, h2");
-      if (titleEl) {
-        pageTitle = (titleEl.innerText || titleEl.textContent || "").replace(/\s+/g, " ").trim().slice(0, 160);
-      }
-      const bodyEl = document.querySelector(".detail-content, .question-content, .post-content, .card-text, article, main");
-      if (bodyEl) {
-        pageContent = (bodyEl.innerText || bodyEl.textContent || "").replace(/\s+/g, " ").trim().slice(0, 1000);
-      }
-    } catch (_) {}
-    return { pageTitle, pageContent };
-  }
-
-  function buildKeycap(item, activeKey) {
-    if (item.external) {
-      const a = document.createElement("a");
-      a.href = item.href;
-      a.target = "_blank";
-      a.rel = "noopener noreferrer";
-      a.className = "jenny-keycap";
-      a.innerHTML = `<span class="jenny-yt-dot"></span>${item.label}`;
-      return a;
-    }
-    if (item.isChat) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "jenny-keycap is-primary";
-      btn.textContent = item.label;
-      btn.dataset.action = "chat";
-      return btn;
-    }
-    const a = document.createElement("a");
-    a.href = item.href;
-    a.className = "jenny-keycap" + (item.key === activeKey ? " is-active" : "");
-    a.textContent = item.label;
-    return a;
-  }
-
-  function init() {
-    if (document.getElementById("jenny-widget-root")) return;
-    injectExtraStyles();
-
-    const page = detectPage();
-    captureWeather();
-
-    const today = todayStr();
-    const isFirstToday = safeGet(localStorage, KEY_VISIT_DATE) !== today;
-    safeSet(localStorage, KEY_VISIT_DATE, today);
-
-    let isClosed = safeGet(localStorage, KEY_CLOSED) === "1";
-    let isMuted = safeGet(localStorage, KEY_MUTED) !== "0";
-    let isDocked = !page.isLanding;
-    let navCount = parseInt(safeGet(sessionStorage, KEY_NAV_COUNT) || "0", 10);
-    if (!page.isLanding) {
-      navCount += 1;
-      safeSet(sessionStorage, KEY_NAV_COUNT, String(navCount));
-    }
-
-    const root = document.createElement("div");
-    root.id = "jenny-widget-root";
-    const dockSide = navCount % 2 === 1 ? "dock-right" : "dock-left";
-    root.className = page.isLanding
-      ? "stage-landing"
-      : `stage-docked ${dockSide}`;
-    if (isClosed) root.classList.add("is-hidden");
-
-    const shell = document.createElement("div");
-    shell.className = "jenny-shell";
-
-    const frame = document.createElement("div");
-    frame.className = "jenny-frame";
-
-    const img = document.createElement("img");
-    img.className = "jenny-pose-img";
-    img.src = POSES[0];
-    img.alt = "비서 제니";
-
-    const sheen = document.createElement("div");
-    sheen.className = "jenny-sheen";
-
-    const topbar = document.createElement("div");
-    topbar.className = "jenny-topbar";
-    topbar.innerHTML = `
-      <span class="jenny-badge">비서 제니</span>
-      <span class="jenny-top-actions">
-        <button type="button" class="jenny-icon-btn" id="jenny-mute-btn" title="음성 켜기/끄기">${isMuted ? "🔇" : "🔊"}</button>
-        <button type="button" class="jenny-icon-btn" id="jenny-close-btn" title="닫기">×</button>
-      </span>
-    `;
-
-    const subtitle = document.createElement("div");
-    subtitle.className = "jenny-subtitle";
-    const welcomeText = page.isLanding
-      ? (isFirstToday
-          ? `${timeGreeting()} 오늘 처음 들러 주셨네요! 차이콥 연구실에 오신 걸 환영해요.`
-          : `${timeGreeting()} 다시 오셨네요. 어디로 먼저 안내해 드릴까요?`)
-      : `${page.label} 페이지에 도착했습니다. 궁금한 게 있으면 편하게 물어보세요.`;
-    subtitle.textContent = welcomeText;
-
-    frame.appendChild(img);
-    frame.appendChild(sheen);
-    frame.appendChild(topbar);
-    frame.appendChild(subtitle);
-
-    function renderMenus() {
-      shell.innerHTML = "";
-      if (!isDocked) {
-        const leftCol = document.createElement("div");
-        leftCol.className = "jenny-menu-col";
-        MENUS.slice(0, 4).forEach((m) => leftCol.appendChild(buildKeycap(m, page.key)));
-
-        const rightCol = document.createElement("div");
-        rightCol.className = "jenny-menu-col";
-        MENUS.slice(4).forEach((m) => rightCol.appendChild(buildKeycap(m, page.key)));
-
-        shell.appendChild(leftCol);
-        shell.appendChild(frame);
-        shell.appendChild(rightCol);
-      } else {
-        const sideCol = document.createElement("div");
-        sideCol.className = "jenny-menu-col";
-        MENUS.forEach((m) => sideCol.appendChild(buildKeycap(m, page.key)));
-
-        shell.appendChild(sideCol);
-        shell.appendChild(frame);
-      }
-      shell.querySelectorAll('[data-action="chat"]').forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const open = chatPanel.classList.toggle("is-open");
-          safeSet(sessionStorage, KEY_CHAT_OPEN, open ? "1" : "0");
-          if (open) applySavedPos(chatPanel);
-        });
-      });
-    }
-
-    const reopenBtn = document.createElement("button");
-    reopenBtn.type = "button";
-    reopenBtn.id = "jenny-reopen-btn";
-    reopenBtn.textContent = "비서 제니 열기";
-
-    const chatPanel = document.createElement("div");
-    chatPanel.className = "jenny-chat-panel";
-    if (!isClosed && safeGet(sessionStorage, KEY_CHAT_OPEN) === "1") {
-      chatPanel.classList.add("is-open");
-    }
-    chatPanel.innerHTML = `
-      <div class="jenny-chat-head" id="jenny-chat-drag-handle" title="끌어서 원하는 위치로 이동">
-        <span>비서 제니<span class="jenny-drag-hint">끌어서 이동</span></span>
-        <span class="jenny-head-actions">
-          <button type="button" class="jenny-reset-btn" id="jenny-chat-reset" title="대화 새로 시작">새 대화</button>
-          <button type="button" class="jenny-icon-btn" id="jenny-chat-close" title="대화 닫기">×</button>
-        </span>
-      </div>
-      <div class="jenny-chat-log" id="jenny-chat-log"></div>
-      <div class="jenny-chips" id="jenny-chips"></div>
-      <div class="jenny-chat-input-row">
-        <input type="text" class="jenny-chat-input" id="jenny-chat-input" placeholder="무엇이든 물어보거나 이동 요청..." />
-        <button type="button" class="jenny-mic-btn" id="jenny-mic-btn">말하기</button>
-      </div>
-    `;
-
-    root.appendChild(shell);
-    root.appendChild(reopenBtn);
-    document.body.appendChild(root);
-    document.body.appendChild(chatPanel);
-
-    if (chatPanel.classList.contains("is-open")) {
-      applySavedPos(chatPanel);
-    }
-    makeDraggable(chatPanel, chatPanel.querySelector("#jenny-chat-drag-handle"));
-
-    renderMenus();
-
-    const chipsBox = chatPanel.querySelector("#jenny-chips");
-    QUICK_CHIPS.forEach((chip) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "jenny-chip";
-      btn.textContent = chip.label;
-      btn.addEventListener("click", () => {
-        answerQuestion(chip.prompt);
-      });
-      chipsBox.appendChild(btn);
-    });
-
-    function dockOnScroll() {
-      if (isDocked || isClosed) return;
-      if (window.scrollY > 80) {
-        isDocked = true;
-        root.className = "stage-docked dock-right";
-        subtitle.textContent = "홈 화면을 천천히 둘러보세요.";
-        renderMenus();
-        startLoop();
-      }
-    }
-    if (page.isLanding) {
-      window.addEventListener("scroll", dockOnScroll, { passive: true });
-    }
-
-    let preferredVoice = null;
-    function pickKoreanVoice() {
-      try {
-        if (!window.speechSynthesis) return;
-        const all = window.speechSynthesis.getVoices() || [];
-        const koVoices = all.filter((v) => (v.lang || "").toLowerCase().startsWith("ko"));
-        if (koVoices.length === 0) return;
-        preferredVoice = koVoices.find((v) => /google\s*(한국|korean)/i.test(v.name)) || koVoices[0];
-      } catch (_) {}
-    }
-    pickKoreanVoice();
-    try {
-      if (window.speechSynthesis && "onvoiceschanged" in window.speechSynthesis) {
-        window.speechSynthesis.onvoiceschanged = pickKoreanVoice;
-      }
-    } catch (_) {}
-
-    function speak(text) {
-      if (isMuted) return;
-      try {
-        if (!window.speechSynthesis) return;
-        if (!preferredVoice) pickKoreanVoice();
-        window.speechSynthesis.cancel();
-        const utt = new SpeechSynthesisUtterance(text);
-        utt.lang = "ko-KR";
-        utt.rate = 1.03;
-        if (preferredVoice) utt.voice = preferredVoice;
-        window.speechSynthesis.speak(utt);
-      } catch (_) {}
-    }
-
-    function addMsg(who, text) {
-      const log = chatPanel.querySelector("#jenny-chat-log");
-      const div = document.createElement("div");
-      div.className = `jenny-msg ${who}`;
-      div.textContent = text;
-      log.appendChild(div);
-      log.scrollTop = log.scrollHeight;
-      return div;
-    }
-
-    function showInitialGreeting() {
-      const firstLine = isFirstToday
-        ? `${timeGreeting()} 오늘 처음 찾아주셨네요! 차이콥 박사님의 비서 제니입니다.`
-        : `${timeGreeting()} 차이콥 박사님의 비서 제니입니다.`;
-      addMsg(
-        "bot",
-        `${firstLine} 아래 버튼을 누르시거나, 궁금한 점과 이동할 페이지를 편하게 말씀해 주세요.`
-      );
-    }
-
-    const history = loadHistory();
-    if (history.length > 0) {
-      history.forEach((h) => addMsg(h.role === "user" ? "user" : "bot", h.text));
-    } else {
-      showInitialGreeting();
-    }
-
-    chatPanel.querySelector("#jenny-chat-reset").addEventListener("click", () => {
-      try { sessionStorage.removeItem(KEY_HISTORY); } catch (_) {}
-      const log = chatPanel.querySelector("#jenny-chat-log");
-      log.innerHTML = "";
-      try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (_) {}
-      showInitialGreeting();
-    });
-
-    function navigateSafely(navUrl) {
-      if (!navUrl) return;
-      if (navUrl === YOUTUBE_URL) {
-        setTimeout(() => {
-          window.open(navUrl, "_blank", "noopener,noreferrer");
-        }, 900);
-        return;
-      }
-      if (navUrl.startsWith("/")) {
-        safeSet(sessionStorage, KEY_CHAT_OPEN, "1");
-        setTimeout(() => {
-          window.location.href = navUrl;
-        }, 1200);
-      }
-    }
-
-    async function answerQuestion(raw) {
-      const q = (raw || "").trim();
-      if (!q) return;
-      addMsg("user", q);
-      const pendingEl = addMsg("bot", "잠시만요, 생각 중입니다...");
-
-      const weatherNow = captureWeather();
-      const pageCtx = extractPageContext(page);
-      const prevHistory = loadHistory();
-
-      try {
-        const res = await fetch("/api/jenny/chat", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            message: q,
-            currentPath: (window.location.pathname || "/") + (window.location.search || ""),
-            pageTitle: pageCtx.pageTitle,
-            pageContent: pageCtx.pageContent,
-            weather: weatherNow,
-            history: prevHistory
-          })
-        });
-        if (!res.ok) throw new Error("network");
-        const data = await res.json();
-        const reply = (data && data.reply) ? String(data.reply).trim() : "다시 한 번 말씀해 주실 수 있을까요?";
-        pendingEl.textContent = reply;
-        subtitle.textContent = reply;
-        speak(reply);
-
-        prevHistory.push({ role: "user", text: q });
-        prevHistory.push({ role: "model", text: reply });
-        saveHistory(prevHistory);
-
-        if (data && data.nav) {
-          navigateSafely(String(data.nav).trim());
-        }
-      } catch (_) {
-        const fallback = `지금 잠시 연결이 고르지 않습니다. 현재 ${page.label} 페이지의 메뉴를 통해 바로 이동하실 수 있습니다.`;
-        pendingEl.textContent = fallback;
-        subtitle.textContent = fallback;
-        speak(fallback);
-      }
-      const log = chatPanel.querySelector("#jenny-chat-log");
-      log.scrollTop = log.scrollHeight;
-    }
-
-    const muteBtn = topbar.querySelector("#jenny-mute-btn");
-    muteBtn.addEventListener("click", () => {
-      isMuted = !isMuted;
-      safeSet(localStorage, KEY_MUTED, isMuted ? "1" : "0");
-      muteBtn.textContent = isMuted ? "🔇" : "🔊";
-      if (isMuted) {
-        try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (_) {}
-      } else {
-        speak(subtitle.textContent);
-      }
-    });
-
-    topbar.querySelector("#jenny-close-btn").addEventListener("click", () => {
-      isClosed = true;
-      safeSet(localStorage, KEY_CLOSED, "1");
-      root.classList.add("is-hidden");
-      chatPanel.classList.remove("is-open");
-      safeSet(sessionStorage, KEY_CHAT_OPEN, "0");
-      stopLoop();
-    });
-
-    reopenBtn.addEventListener("click", () => {
-      isClosed = false;
-      safeSet(localStorage, KEY_CLOSED, "0");
-      root.classList.remove("is-hidden");
-      if (isDocked) startLoop();
-    });
-
-    chatPanel.querySelector("#jenny-chat-close").addEventListener("click", () => {
-      chatPanel.classList.remove("is-open");
-      safeSet(sessionStorage, KEY_CHAT_OPEN, "0");
-    });
-
-    const inputEl = chatPanel.querySelector("#jenny-chat-input");
-    inputEl.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        answerQuestion(inputEl.value);
-        inputEl.value = "";
-      }
-    });
-
-    const micBtn = chatPanel.querySelector("#jenny-mic-btn");
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    let recognition = null;
-    if (SR) {
-      micBtn.addEventListener("click", () => {
-        try {
-          if (!recognition) {
-            recognition = new SR();
-            recognition.lang = "ko-KR";
-            recognition.interimResults = false;
-            recognition.onresult = (evt) => {
-              answerQuestion(evt.results[0][0].transcript);
-            };
-            recognition.onend = () => micBtn.classList.remove("is-listening");
-            recognition.onerror = () => micBtn.classList.remove("is-listening");
-          }
-          micBtn.classList.add("is-listening");
-          recognition.start();
-        } catch (_) {
-          micBtn.classList.remove("is-listening");
-        }
-      });
-    } else {
-      micBtn.textContent = "전송";
-      micBtn.addEventListener("click", () => {
-        answerQuestion(inputEl.value);
-        inputEl.value = "";
-      });
-    }
-
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") {
-        chatPanel.classList.remove("is-open");
-        safeSet(sessionStorage, KEY_CHAT_OPEN, "0");
-      }
-    });
-
-    let poseIdx = 0;
-    let poseTimer = null;
-    let swapTimer = null;
-
-    function nextPose() {
-      poseIdx = (poseIdx + 1) % POSES.length;
-      sheen.classList.remove("is-firing");
-      void sheen.offsetWidth;
-      sheen.classList.add("is-firing");
-      img.classList.add("is-swapping");
-      if (swapTimer) clearTimeout(swapTimer);
-      swapTimer = setTimeout(() => {
-        img.src = POSES[poseIdx];
-        img.classList.remove("is-swapping");
-      }, 220);
-    }
-
-    function startLoop() {
-      stopLoop();
-      if (!isDocked || isClosed) return;
-      poseTimer = setInterval(nextPose, POSE_INTERVAL_MS);
-    }
-
-    function stopLoop() {
-      if (poseTimer) { clearInterval(poseTimer); poseTimer = null; }
-      if (swapTimer) { clearTimeout(swapTimer); swapTimer = null; }
-    }
-
-    if (isDocked && !isClosed) startLoop();
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", init);
-  } else {
-    init();
-  }
-})();
+}
