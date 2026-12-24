@@ -4,69 +4,36 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>발자취 | Tchaikop의 AX 도전기</title>
-    <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon-sun.svg}">
     <link rel="stylesheet" th:href="@{/css/style.css}">
     <style>
-        .fp-page {
-            --fp-bg: #f8fafc;
-            --fp-card: #ffffff;
-            --fp-text: #111827;
-            --fp-muted: #64748b;
-            --fp-border: #e2e8f0;
-            --fp-past: #64748b;
-            --fp-past-bg: #f1f5f9;
-            --fp-now: #0047ff;
-            --fp-now-bg: #eff6ff;
-            --fp-next: #059669;
-            --fp-next-bg: #ecfdf5;
-
-            max-width: 960px;
+        .fp-wrap {
+            max-width: 1080px;
             margin: 0 auto;
-            padding: 64px 20px 96px;
-        }
-
-        body.dark-mode .fp-page,
-        [data-theme="dark"] .fp-page {
-            --fp-bg: #0f172a;
-            --fp-card: #1e293b;
-            --fp-text: #f8fafc;
-            --fp-muted: #94a3b8;
-            --fp-border: #334155;
-            --fp-past: #94a3b8;
-            --fp-past-bg: rgba(148, 163, 184, 0.12);
-            --fp-now: #60a5fa;
-            --fp-now-bg: rgba(0, 71, 255, 0.18);
-            --fp-next: #34d399;
-            --fp-next-bg: rgba(5, 150, 105, 0.16);
+            padding: 56px 24px 96px;
         }
 
         .fp-hero {
-            margin-bottom: 64px;
-            text-align: left;
-            border-bottom: 1px solid var(--fp-border);
-            padding-bottom: 36px;
+            margin-bottom: 48px;
+            padding-bottom: 32px;
+            border-bottom: 1px solid #e2e8f0;
         }
 
         .fp-eyebrow {
             font-size: 12px;
             font-weight: 700;
             letter-spacing: 0.14em;
-            color: var(--fp-now);
+            color: #0047ff;
+            margin-bottom: 12px;
             text-transform: uppercase;
-            margin-bottom: 16px;
         }
 
-        .fp-title {
-            font-size: clamp(2rem, 5vw, 3.25rem);
+        .fp-hero h1 {
+            font-size: clamp(32px, 4.5vw, 48px);
             font-weight: 800;
             line-height: 1.22;
-            letter-spacing: -0.03em;
+            letter-spacing: -0.02em;
+            color: #0f172a;
             margin: 0;
-            color: var(--fp-text);
-        }
-
-        .fp-title span {
-            display: block;
         }
 
         .fp-timeline {
@@ -83,301 +50,332 @@
             bottom: 0;
             left: 50%;
             width: 2px;
+            background: #cbd5e1;
             transform: translateX(-50%);
-            background: linear-gradient(
-                to bottom,
-                var(--fp-past) 0%,
-                var(--fp-past) 54%,
-                var(--fp-now) 68%,
-                var(--fp-next) 82%,
-                var(--fp-next) 100%
-            );
-            opacity: 0.35;
+            z-index: 0;
         }
+
+        .fp-era-divider {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            margin: 12px 0 4px;
+        }
+
+        .fp-era-divider::before,
+        .fp-era-divider::after {
+            content: "";
+            flex: 1;
+            height: 2px;
+            background: currentColor;
+            opacity: 0.25;
+        }
+
+        .fp-era-label {
+            display: inline-flex;
+            align-items: center;
+            padding: 6px 18px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            color: #ffffff;
+            white-space: nowrap;
+        }
+
+        .fp-era-divider.era-past { color: #475569; }
+        .fp-era-divider.era-past .fp-era-label { background: #475569; }
+
+        .fp-era-divider.era-present { color: #0047ff; }
+        .fp-era-divider.era-present .fp-era-label { background: #0047ff; }
+
+        .fp-era-divider.era-future { color: #059669; }
+        .fp-era-divider.era-future .fp-era-label { background: #059669; }
 
         .fp-item {
             position: relative;
+            z-index: 1;
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 40px;
+            gap: 48px;
             align-items: center;
         }
 
-        .fp-dot {
+        .fp-item::after {
+            content: "";
             position: absolute;
-            left: 50%;
             top: 50%;
-            width: 12px;
-            height: 12px;
+            left: 50%;
+            width: 14px;
+            height: 14px;
             border-radius: 50%;
             transform: translate(-50%, -50%);
-            border: 3px solid var(--fp-bg);
+            border: 3px solid #ffffff;
+            box-shadow: 0 0 0 2px #64748b;
+            background: #475569;
             z-index: 2;
         }
 
-        .fp-item.is-past .fp-dot { background: var(--fp-past); }
-        .fp-item.is-now .fp-dot {
-            background: var(--fp-now);
-            width: 15px;
-            height: 15px;
-            box-shadow: 0 0 0 5px rgba(0, 71, 255, 0.16);
+        .fp-item.is-present::after {
+            width: 18px;
+            height: 18px;
+            background: #0047ff;
+            box-shadow: 0 0 0 3px #93c5fd;
         }
-        .fp-item.is-next .fp-dot { background: var(--fp-next); }
+
+        .fp-item.is-future::after {
+            background: #059669;
+            box-shadow: 0 0 0 2px #6ee7b7;
+        }
 
         .fp-media {
-            background: #f8fafc;
-            border: 1px solid var(--fp-border);
             border-radius: 16px;
             overflow: hidden;
-            aspect-ratio: 1 / 1;
-            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+            background: #f1f5f9;
+            box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
         }
 
         .fp-media img {
             width: 100%;
-            height: 100%;
-            object-fit: cover;
+            height: auto;
             display: block;
         }
 
         .fp-card {
-            background: var(--fp-card);
-            border: 1px solid var(--fp-border);
             border-radius: 14px;
-            padding: 28px;
-            box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
+            padding: 24px 26px;
+            border: 1.5px solid #cbd5e1;
+            box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
         }
 
         .fp-item.is-past .fp-card {
-            border-left: 4px solid var(--fp-past);
-            background: linear-gradient(to right, var(--fp-past-bg), var(--fp-card) 38%);
+            background: #e2e8f0;
+            border-color: #94a3b8;
+            border-left: 6px solid #475569;
         }
 
-        .fp-item.is-now .fp-card {
-            border: 2px solid var(--fp-now);
-            border-left: 5px solid var(--fp-now);
-            background: linear-gradient(to right, var(--fp-now-bg), var(--fp-card) 45%);
-            box-shadow: 0 12px 32px rgba(0, 71, 255, 0.10);
+        .fp-item.is-present .fp-card {
+            background: #dbeafe;
+            border-color: #0047ff;
+            border-left: 6px solid #0047ff;
         }
 
-        .fp-item.is-next .fp-card {
-            border-left: 4px solid var(--fp-next);
-            background: linear-gradient(to right, var(--fp-next-bg), var(--fp-card) 40%);
+        .fp-item.is-future .fp-card {
+            background: #d1fae5;
+            border-color: #059669;
+            border-left: 6px solid #059669;
         }
-
-        .fp-item.is-reverse .fp-media { order: 2; }
-        .fp-item.is-reverse .fp-card { order: 1; }
 
         .fp-badge {
             display: inline-flex;
             align-items: center;
             gap: 6px;
-            font-size: 11px;
-            font-weight: 700;
-            letter-spacing: 0.06em;
-            padding: 4px 10px;
+            padding: 5px 12px;
             border-radius: 999px;
-            margin-bottom: 14px;
-        }
-
-        .fp-item.is-past .fp-badge {
-            color: var(--fp-past);
-            background: var(--fp-past-bg);
-        }
-
-        .fp-item.is-now .fp-badge {
-            color: var(--fp-now);
-            background: var(--fp-now-bg);
-        }
-
-        .fp-item.is-next .fp-badge {
-            color: var(--fp-next);
-            background: var(--fp-next-bg);
-        }
-
-        .fp-live-dot {
-            width: 6px;
-            height: 6px;
-            border-radius: 50%;
-            background: var(--fp-now);
-            animation: fpPulse 1.8s infinite;
-        }
-
-        @keyframes fpPulse {
-            0%, 100% { opacity: 1; transform: scale(1); }
-            50% { opacity: 0.35; transform: scale(0.8); }
-        }
-
-        .fp-caption {
-            margin: 0;
-            font-size: clamp(1.15rem, 2.2vw, 1.45rem);
+            font-size: 13px;
             font-weight: 700;
-            letter-spacing: -0.02em;
-            color: var(--fp-text);
-            word-break: keep-all;
+            color: #ffffff;
+            margin-bottom: 12px;
+            line-height: 1.2;
         }
 
-        .fp-footer {
-            margin-top: 84px;
-            padding-top: 40px;
-            border-top: 1px solid var(--fp-border);
+        .fp-item.is-past .fp-badge { background: #475569; }
+        .fp-item.is-present .fp-badge { background: #0047ff; }
+        .fp-item.is-future .fp-badge { background: #059669; }
+
+        .fp-title {
+            font-size: 20px;
+            font-weight: 800;
+            line-height: 1.4;
+            color: #0f172a;
+            margin: 0;
+        }
+
+        .fp-item.is-reverse .fp-media { order: 2; }
+        .fp-item.is-reverse .fp-card { order: 1; }
+
+        .fp-closing {
+            margin-top: 64px;
+            padding: 32px 24px;
+            border-top: 2px solid #0f172a;
             text-align: center;
         }
 
-        .fp-closing {
+        .fp-closing p {
+            font-size: clamp(18px, 2.2vw, 22px);
+            font-weight: 700;
+            color: #0f172a;
             margin: 0;
-            font-size: clamp(1.15rem, 2.5vw, 1.5rem);
-            font-weight: 600;
-            letter-spacing: -0.02em;
-            color: var(--fp-text);
-            word-break: keep-all;
+            line-height: 1.6;
         }
 
-        @media (max-width: 760px) {
-            .fp-page {
-                padding: 40px 16px 72px;
-            }
+        /* Dark Mode */
+        body.dark-mode .fp-hero,
+        [data-theme="dark"] .fp-hero {
+            border-bottom-color: #334155;
+        }
+        body.dark-mode .fp-hero h1,
+        [data-theme="dark"] .fp-hero h1,
+        body.dark-mode .fp-closing p,
+        [data-theme="dark"] .fp-closing p {
+            color: #f8fafc;
+        }
+        body.dark-mode .fp-closing,
+        [data-theme="dark"] .fp-closing {
+            border-top-color: #475569;
+        }
+        body.dark-mode .fp-timeline::before,
+        [data-theme="dark"] .fp-timeline::before {
+            background: #475569;
+        }
+        body.dark-mode .fp-media,
+        [data-theme="dark"] .fp-media {
+            background: #1e293b;
+        }
+        body.dark-mode .fp-item.is-past .fp-card,
+        [data-theme="dark"] .fp-item.is-past .fp-card {
+            background: #334155;
+            border-color: #64748b;
+            border-left-color: #94a3b8;
+        }
+        body.dark-mode .fp-item.is-present .fp-card,
+        [data-theme="dark"] .fp-item.is-present .fp-card {
+            background: #1e3a8a;
+            border-color: #60a5fa;
+            border-left-color: #60a5fa;
+        }
+        body.dark-mode .fp-item.is-future .fp-card,
+        [data-theme="dark"] .fp-item.is-future .fp-card {
+            background: #064e3b;
+            border-color: #34d399;
+            border-left-color: #34d399;
+        }
+        body.dark-mode .fp-title,
+        [data-theme="dark"] .fp-title {
+            color: #f8fafc;
+        }
 
-            .fp-hero {
-                margin-bottom: 44px;
-                padding-bottom: 24px;
-            }
-
-            .fp-timeline {
-                gap: 32px;
-                padding-left: 20px;
-            }
-
-            .fp-timeline::before {
-                left: 6px;
-                transform: none;
-            }
-
-            .fp-dot {
-                left: -14px;
-                top: 28px;
-                transform: translate(-50%, 0);
-            }
-
+        @media (max-width: 768px) {
+            .fp-wrap { padding: 36px 16px 72px; }
+            .fp-timeline::before { left: 16px; transform: none; }
             .fp-item {
                 grid-template-columns: 1fr;
                 gap: 14px;
+                padding-left: 36px;
             }
-
-            .fp-item.is-reverse .fp-media,
-            .fp-item.is-reverse .fp-card {
-                order: initial;
+            .fp-item::after {
+                left: 16px;
+                top: 24px;
+                transform: translate(-50%, 0);
             }
-
-            .fp-card {
-                padding: 20px;
-            }
-
-            .fp-footer {
-                margin-top: 60px;
-                padding-top: 28px;
-            }
+            .fp-item.is-reverse .fp-media { order: 1; }
+            .fp-item.is-reverse .fp-card { order: 2; }
+            .fp-card { padding: 18px 20px; }
+            .fp-title { font-size: 18px; }
         }
     </style>
 </head>
 <body>
     <div th:replace="~{fragments/header :: headerFragment}"></div>
 
-    <main class="fp-page">
-        <header class="fp-hero">
-            <div class="fp-eyebrow">Footprints</div>
-            <h1 class="fp-title">
-                <span>나의 삶</span>
-                <span>나의 생각</span>
-                <span>내 갈 길</span>
-            </h1>
-        </header>
+    <main class="fp-wrap">
+        <section class="fp-hero">
+            <div class="fp-eyebrow">FOOTPRINTS</div>
+            <h1>나의 삶<br>나의 생각<br>내 갈 길</h1>
+        </section>
 
-        <section class="fp-timeline" aria-label="발자취 타임라인">
+        <section class="fp-timeline">
+            <div class="fp-era-divider era-past">
+                <span class="fp-era-label">과거 · 걸어온 길</span>
+            </div>
+
             <article class="fp-item is-past">
-                <span class="fp-dot" aria-hidden="true"></span>
                 <div class="fp-media">
                     <img th:src="@{/img/footprint/step1-bio.gif}" alt="생명과학 전공">
                 </div>
                 <div class="fp-card">
                     <span class="fp-badge">걸어온 길</span>
-                    <p class="fp-caption">생명과학 전공</p>
+                    <h2 class="fp-title">생명과학 전공</h2>
                 </div>
             </article>
 
             <article class="fp-item is-past is-reverse">
-                <span class="fp-dot" aria-hidden="true"></span>
                 <div class="fp-media">
                     <img th:src="@{/img/footprint/step2-building.gif}" alt="한때는 건물주">
                 </div>
                 <div class="fp-card">
                     <span class="fp-badge">걸어온 길</span>
-                    <p class="fp-caption">한때는 건물주</p>
+                    <h2 class="fp-title">한때는 건물주</h2>
                 </div>
             </article>
 
             <article class="fp-item is-past">
-                <span class="fp-dot" aria-hidden="true"></span>
                 <div class="fp-media">
                     <img th:src="@{/img/footprint/step3-mba.gif}" alt="China MBA">
                 </div>
                 <div class="fp-card">
                     <span class="fp-badge">걸어온 길</span>
-                    <p class="fp-caption">China MBA</p>
+                    <h2 class="fp-title">China MBA</h2>
                 </div>
             </article>
 
             <article class="fp-item is-past is-reverse">
-                <span class="fp-dot" aria-hidden="true"></span>
                 <div class="fp-media">
                     <img th:src="@{/img/footprint/step4-law.gif}" alt="법학">
                 </div>
                 <div class="fp-card">
                     <span class="fp-badge">걸어온 길</span>
-                    <p class="fp-caption">법학</p>
+                    <h2 class="fp-title">법학</h2>
                 </div>
             </article>
 
-            <article class="fp-item is-now">
-                <span class="fp-dot" aria-hidden="true"></span>
+            <div class="fp-era-divider era-present">
+                <span class="fp-era-label">현재 · 걷는 중</span>
+            </div>
+
+            <article class="fp-item is-present">
                 <div class="fp-media">
                     <img th:src="@{/img/footprint/step5-dev.gif}" alt="개발자로 변신 중... 현재 진행형">
                 </div>
                 <div class="fp-card">
-                    <span class="fp-badge">
-                        <span class="fp-live-dot" aria-hidden="true"></span>
-                        걷는 중
-                    </span>
-                    <p class="fp-caption">개발자로 변신 중... 현재 진행형</p>
+                    <span class="fp-badge">걷는 중</span>
+                    <h2 class="fp-title">개발자로 변신 중... 현재 진행형</h2>
                 </div>
             </article>
 
-            <article class="fp-item is-next is-reverse">
-                <span class="fp-dot" aria-hidden="true"></span>
+            <div class="fp-era-divider era-future">
+                <span class="fp-era-label">미래 · 걸어갈 길</span>
+            </div>
+
+            <article class="fp-item is-future is-reverse">
                 <div class="fp-media">
                     <img th:src="@{/img/footprint/step6-chef.gif}" alt="요리사도 해보고 싶어...">
                 </div>
                 <div class="fp-card">
                     <span class="fp-badge">걸어갈 길</span>
-                    <p class="fp-caption">요리사도 해보고 싶어...</p>
+                    <h2 class="fp-title">요리사도 해보고 싶어...</h2>
                 </div>
             </article>
 
-            <article class="fp-item is-next">
-                <span class="fp-dot" aria-hidden="true"></span>
+            <article class="fp-item is-future">
                 <div class="fp-media">
                     <img th:src="@{/img/footprint/step7-farmer.gif}" alt="기후 재앙 시대에 더 나이들면 과학영농도 해보고 싶어">
                 </div>
                 <div class="fp-card">
                     <span class="fp-badge">걸어갈 길</span>
-                    <p class="fp-caption">기후 재앙 시대에 더 나이들면 과학영농도 해보고 싶어</p>
+                    <h2 class="fp-title">기후 재앙 시대에 더 나이들면 과학영농도 해보고 싶어</h2>
                 </div>
             </article>
         </section>
 
-        <footer class="fp-footer">
-            <p class="fp-closing">내가 좋아하는 것은 각기 다른 분야를 경험하면서 살아보는 것</p>
-        </footer>
+        <section class="fp-closing">
+            <p>"내가 좋아하는 것은 각기 다른 분야를 경험하면서 살아보는 것"</p>
+        </section>
     </main>
+
+    <script th:src="@{/js/jenny.js}" defer></script>
 </body>
 </html>
