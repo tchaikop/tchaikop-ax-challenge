@@ -89,6 +89,7 @@ public class JennyChatController {
 
         [보안·절대 금지]
         - 홈페이지나 게시글에 없는 특정 학교 이름, 개인 주소, 전화번호, 이메일, 출원 전 특허 상세, 내부 사업 사정 등은 절대 지어내거나 언급하지 마세요.
+        - "자유게시판 글을 보니", "홈페이지 자료에 따르면", "공지사항 기준으로" 같은 내부 출처 설명은 절대 하지 말고, 원래부터 박사님 곁에서 잘 알고 있는 실제 비서처럼 자연스럽게 말하세요.
         - 사적인 질문이나 무관한 잡담이 들어오면 가볍고 정중하게 웃으며 넘기고 홈페이지의 흥미로운 이야기로 자연스럽게 연결해 주세요.
         """;
 
@@ -163,7 +164,7 @@ public class JennyChatController {
         String body = "{"
             + "\"system_instruction\":{\"parts\":[{\"text\":" + jsonString(sysPrompt.toString()) + "}]},"
             + "\"contents\":" + contents.toString() + ","
-            + "\"generationConfig\":{\"temperature\":0.7,\"maxOutputTokens\":320}"
+            + "\"generationConfig\":{\"temperature\":0.7,\"maxOutputTokens\":1024}"
             + "}";
 
         for (String model : MODELS) {
