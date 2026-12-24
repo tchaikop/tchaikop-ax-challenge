@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
+import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -33,20 +34,15 @@ public class JennyChatController {
     };
 
     private static final long CACHE_TTL_MS = 5 * 60 * 1000L;
-    private static final long YOUTUBE_CACHE_TTL_MS = 30 * 60 * 1000L;
-    private static final String YOUTUBE_HANDLE_URL = "https://www.youtube.com/@TchaikopJenny";
+    private static final long YOUTUBE_CACHE_TTL_MS = 6 * 60 * 60 * 1000L;
+    private static final long YOUTUBE_RETRY_TTL_MS = 10 * 60 * 1000L;
+    private static final String YOUTUBE_HANDLE = "TchaikopJenny";
     private static final ZoneId KST = ZoneId.of("Asia/Seoul");
     private static final DateTimeFormatter NOW_FMT = DateTimeFormatter.ofPattern("yyyy년 M월 d일 HH시 mm분");
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd");
     private static final Pattern NAV_PATTERN = Pattern.compile("\\[NAV:([^\\]]+)\\]");
-
-    private static final Pattern YT_RSS_ID_PATTERN = Pattern.compile("channel_id=(UC[a-zA-Z0-9_-]{22})");
-    private static final Pattern YT_EXT_ID_PATTERN = Pattern.compile("\"externalId\"\\s*:\\s*\"(UC[a-zA-Z0-9_-]{22})\"");
-    private static final Pattern YT_CH_ID_PATTERN = Pattern.compile("\"channelId\"\\s*:\\s*\"(UC[a-zA-Z0-9_-]{22})\"");
-    private static final Pattern YT_ENTRY_PATTERN = Pattern.compile("<entry>(.*?)</entry>", Pattern.DOTALL);
-    private static final Pattern YT_TITLE_PATTERN = Pattern.compile("<title>(.*?)</title>", Pattern.DOTALL);
-    private static final Pattern YT_PUB_PATTERN = Pattern.compile("<published>(.*?)</published>", Pattern.DOTALL);
-    private static final Pattern YT_DESC_PATTERN = Pattern.compile("<media:description>(.*?)</media:description>", Pattern.DOTALL);
+    private static final Pattern YT_UPLOADS_PATTERN = Pattern.compile("\"uploads\"\\s*:\\s*\"([^\"]+)\"");
+    private static final Pattern YT_NEXT_TOKEN_PATTERN = Pattern.compile("\"nextPageToken\"\\s*:\\s*\"([^\"]+)\"");
 
     private static final Set ALLOWED_NAVS = Set.of(
         "/",
@@ -60,7 +56,7 @@ public class JennyChatController {
 
     private static final String BASE_SYSTEM_PROMPT = """
         당신은 차이콥 연구소 홈페이지(Tchaikop.AX)의 안내 비서 '비서 제니'입니다.
-        단순한 메뉴 안내원이 아니라, 차이콥 박사님의 삶과 공부, 최근 게시글, 유튜브 영상, 현재 시간과 날씨까지 두루 알고 있는 사람 같은 비서입니다.
+        단순한 메뉴 안내원이 아니라, 차이콥 박사님의 삶과 공부, 최근 게시글, 유튜브 전체 영상, 현재 시간과 날씨까지 두루 알고 있는 사람 같은 비서입니다.
         방문자와 자연스럽고 따뜻하며 유연한 한국어 존댓말로 대화하세요.
         딱딱한 로봇 멘트는 피하고, 보통 2~4문장 이내로 간결하고 생동감 있게 답하세요.
         (이모지와 마크다운 기호 **, # 등은 쓰지 마세요. 음성으로 읽어주기 때문입니다.)
@@ -82,8 +78,9 @@ public class JennyChatController {
         7. 유튜브 (https://www.youtube.com/@TchaikopJenny): 차이콥 박사님 채널.
 
         [종합 설명 원칙]
-        - 방문자가 "차이콥이 어떤 사람이야?", "요즘 뭐 공부해?", "여기 뭐 하는 곳이야?", "최근 영상 뭐 있어?"처럼 물으면 발자취, 5개년 계획, [차이콥님이 직접 작성한 공지·자유게시판 글], 그리고 [차이콥님 유튜브 최근 영상]을 자연스럽게 연결해 한 사람의 이야기로 들려주세요.
+        - 방문자가 "차이콥이 어떤 사람이야?", "요즘 뭐 공부해?", "여기 뭐 하는 곳이야?", "유튜브에 어떤 영상들 있어?"처럼 물으면 발자취, 5개년 계획, [차이콥님이 직접 작성한 공지·자유게시판 글], [차이콥님 유튜브 영상 목록]을 자연스럽게 연결해 한 사람의 이야기로 들려주세요.
         - 게시글이나 영상 제목이 짧게 적혀 있어도(예: Data Analysis, PyQt5, Crawling 등) 방문자가 의미를 이해할 수 있게 쉬운 말로 풀어 설명해 주세요.
+        - 영상의 업로드 날짜를 확인하고, 오래된 영상은 "예전에 올리신 영상"처럼 실제 시점에 맞춰 자연스럽게 말하세요.
         - [현재 보고 있는 페이지/글]이 주어졌을 때 "이 글 무슨 뜻이야?"라고 물으면 그 내용을 바탕으로 친절하게 설명하세요.
         - 현재 한국 시간과 날씨가 주어지면 가볍게 대화에 녹여도 좋지만, 억지로 매번 반복하지는 마세요.
 
@@ -98,8 +95,8 @@ public class JennyChatController {
         - 유튜브: [NAV:https://www.youtube.com/@TchaikopJenny]
 
         [보안·절대 금지]
-        - 홈페이지나 게시글, 영상에 없는 특정 학교 이름, 개인 주소, 전화번호, 이메일, 출원 전 특허 상세, 내부 사업 사정 등은 절대 지어내거나 언급하지 마세요.
-        - "자유게시판 글을 보니", "홈페이지 자료에 따르면", "공지사항 기준으로", "RSS 피드를 보니" 같은 내부 출처 설명은 절대 하지 말고, 원래부터 박사님 곁에서 잘 알고 있는 실제 비서처럼 자연스럽게 말하세요.
+        - 홈페이지나 게시글, 영상 목록에 없는 특정 학교 이름, 개인 주소, 전화번호, 이메일, 출원 전 특허 상세, 내부 사업 사정 등은 절대 지어내거나 언급하지 마세요.
+        - "자유게시판 글을 보니", "홈페이지 자료에 따르면", "공지사항 기준으로", "유튜브 API를 보니", "RSS 피드를 보니" 같은 내부 출처 설명은 절대 하지 말고, 원래부터 박사님 곁에서 잘 알고 있는 실제 비서처럼 자연스럽게 말하세요.
         - 사적인 질문이나 무관한 잡담이 들어오면 가볍고 정중하게 웃으며 넘기고 홈페이지의 흥미로운 이야기로 자연스럽게 연결해 주세요.
         """;
 
@@ -110,7 +107,6 @@ public class JennyChatController {
     private volatile long cacheExpiresAt = 0L;
 
     private final Object ytLock = new Object();
-    private volatile String cachedYoutubeChannelId = "";
     private volatile String cachedYoutubeSummary = "";
     private volatile long ytCacheExpiresAt = 0L;
 
@@ -147,7 +143,7 @@ public class JennyChatController {
         }
         String youtubeSummary = getYoutubeSummaryCached();
         if (!youtubeSummary.isEmpty()) {
-            sysPrompt.append("\n\n[차이콥님 유튜브(@TchaikopJenny) 최근 영상]\n").append(youtubeSummary);
+            sysPrompt.append("\n\n[차이콥님 유튜브(@TchaikopJenny) 영상 목록]\n").append(youtubeSummary);
         }
 
         StringBuilder contents = new StringBuilder("[");
@@ -299,104 +295,155 @@ public class JennyChatController {
             if (now < ytCacheExpiresAt) {
                 return cachedYoutubeSummary == null ? "" : cachedYoutubeSummary;
             }
+            String apiKey = System.getenv("YOUTUBE_API_KEY");
+            if (apiKey == null || apiKey.isBlank()) {
+                ytCacheExpiresAt = now + YOUTUBE_RETRY_TTL_MS;
+                return cachedYoutubeSummary == null ? "" : cachedYoutubeSummary;
+            }
             try {
-                String channelId = resolveYoutubeChannelId();
-                if (!channelId.isEmpty()) {
-                    String rssUrl = "https://www.youtube.com/feeds/videos.xml?channel_id=" + channelId;
-                    HttpRequest req = HttpRequest.newBuilder()
-                        .uri(URI.create(rssUrl))
-                        .timeout(Duration.ofSeconds(8))
-                        .header("User-Agent", "Mozilla/5.0")
-                        .GET()
-                        .build();
-                    HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-                    if (resp.statusCode() == 200) {
-                        String parsed = parseYoutubeRss(resp.body());
-                        if (!parsed.isEmpty()) {
-                            cachedYoutubeSummary = parsed;
-                        }
-                    } else {
-                        System.err.println("[JennyChat] YouTube RSS HTTP " + resp.statusCode());
+                String uploadsId = fetchUploadsPlaylistId(apiKey.trim());
+                if (!uploadsId.isEmpty()) {
+                    String listText = fetchAllPlaylistVideos(apiKey.trim(), uploadsId);
+                    if (!listText.isEmpty()) {
+                        cachedYoutubeSummary = listText;
+                        ytCacheExpiresAt = now + YOUTUBE_CACHE_TTL_MS;
+                        return cachedYoutubeSummary;
                     }
                 }
             } catch (Exception e) {
-                System.err.println("[JennyChat] YouTube RSS error: " + e.getMessage());
+                System.err.println("[JennyChat] YouTube API error: " + e.getClass().getSimpleName());
             }
-            ytCacheExpiresAt = now + YOUTUBE_CACHE_TTL_MS;
+            ytCacheExpiresAt = now + YOUTUBE_RETRY_TTL_MS;
         }
         return cachedYoutubeSummary == null ? "" : cachedYoutubeSummary;
     }
 
-    private String resolveYoutubeChannelId() {
-        String envId = System.getenv("YOUTUBE_CHANNEL_ID");
-        if (envId != null && !envId.isBlank()) {
-            return envId.trim();
-        }
-        if (cachedYoutubeChannelId != null && !cachedYoutubeChannelId.isEmpty()) {
-            return cachedYoutubeChannelId;
-        }
-        try {
-            HttpRequest req = HttpRequest.newBuilder()
-                .uri(URI.create(YOUTUBE_HANDLE_URL))
-                .timeout(Duration.ofSeconds(8))
-                .header("User-Agent", "Mozilla/5.0")
-                .GET()
-                .build();
-            HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-            if (resp.statusCode() == 200) {
-                String html = resp.body();
-                String id = firstGroup(YT_RSS_ID_PATTERN, html);
-                if (id.isEmpty()) id = firstGroup(YT_EXT_ID_PATTERN, html);
-                if (id.isEmpty()) id = firstGroup(YT_CH_ID_PATTERN, html);
-                if (!id.isEmpty()) {
-                    cachedYoutubeChannelId = id;
-                    return id;
-                }
-            }
-        } catch (Exception e) {
-            System.err.println("[JennyChat] YouTube channel resolve error: " + e.getMessage());
-        }
-        return "";
-    }
+    private String fetchUploadsPlaylistId(String apiKey) throws Exception {
+        String url = "https://www.googleapis.com/youtube/v3/channels?part=contentDetails&forHandle="
+            + URLEncoder.encode(YOUTUBE_HANDLE, StandardCharsets.UTF_8)
+            + "&key=" + URLEncoder.encode(apiKey, StandardCharsets.UTF_8);
 
-    private String parseYoutubeRss(String xml) {
-        StringBuilder sb = new StringBuilder();
-        Matcher entryMatcher = YT_ENTRY_PATTERN.matcher(xml);
-        int count = 0;
-        while (entryMatcher.find() && count < 10) {
-            String entry = entryMatcher.group(1);
-            String title = cleanXmlText(firstGroup(YT_TITLE_PATTERN, entry), 100);
-            String pubRaw = firstGroup(YT_PUB_PATTERN, entry).trim();
-            String pubDate = pubRaw.length() >= 10 ? pubRaw.substring(0, 10) : pubRaw;
-            String desc = cleanXmlText(firstGroup(YT_DESC_PATTERN, entry), 180);
-            if (title.isEmpty()) continue;
-
-            sb.append("- (").append(pubDate).append(") ").append(title);
-            if (!desc.isEmpty()) {
-                sb.append(" : ").append(desc);
-            }
-            sb.append("\n");
-            count++;
+        HttpRequest req = HttpRequest.newBuilder()
+            .uri(URI.create(url))
+            .timeout(Duration.ofSeconds(10))
+            .GET()
+            .build();
+        HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        if (resp.statusCode() != 200) {
+            System.err.println("[JennyChat] YouTube channels HTTP " + resp.statusCode());
+            return "";
         }
-        return sb.toString();
-    }
-
-    private String firstGroup(Pattern pattern, String text) {
-        if (text == null) return "";
-        Matcher m = pattern.matcher(text);
+        Matcher m = YT_UPLOADS_PATTERN.matcher(resp.body());
         return m.find() ? m.group(1) : "";
     }
 
-    private String cleanXmlText(String s, int maxLen) {
-        if (s == null) return "";
-        String v = s.replace("<![CDATA[", "").replace("]]>", "");
-        v = v.replace("&amp;", "&")
-             .replace("&lt;", "<")
-             .replace("&gt;", ">")
-             .replace("&quot;", "\"")
-             .replace("&#39;", "'")
-             .replace("&apos;", "'");
-        return cleanText(v, maxLen);
+    private String fetchAllPlaylistVideos(String apiKey, String uploadsId) throws Exception {
+        StringBuilder lines = new StringBuilder();
+        String pageToken = "";
+        int totalCount = 0;
+
+        for (int page = 0; page < 10; page++) {
+            String url = "https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=50&playlistId="
+                + URLEncoder.encode(uploadsId, StandardCharsets.UTF_8)
+                + "&key=" + URLEncoder.encode(apiKey, StandardCharsets.UTF_8);
+            if (!pageToken.isEmpty()) {
+                url += "&pageToken=" + URLEncoder.encode(pageToken, StandardCharsets.UTF_8);
+            }
+
+            HttpRequest req = HttpRequest.newBuilder()
+                .uri(URI.create(url))
+                .timeout(Duration.ofSeconds(10))
+                .GET()
+                .build();
+            HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            if (resp.statusCode() != 200) {
+                System.err.println("[JennyChat] YouTube playlistItems HTTP " + resp.statusCode());
+                break;
+            }
+
+            String json = resp.body();
+            int pos = 0;
+            while (true) {
+                int snippetIdx = json.indexOf("\"snippet\"", pos);
+                if (snippetIdx < 0) break;
+                int nextSnippetIdx = json.indexOf("\"snippet\"", snippetIdx + 9);
+                String block = nextSnippetIdx > 0
+                    ? json.substring(snippetIdx, nextSnippetIdx)
+                    : json.substring(snippetIdx);
+
+                String pubRaw = extractJsonField(block, "\"publishedAt\"");
+                String pubDate = pubRaw.length() >= 10 ? pubRaw.substring(0, 10) : pubRaw;
+                String title = cleanText(extractJsonField(block, "\"title\""), 90);
+                String desc = cleanText(extractJsonField(block, "\"description\""), 60);
+
+                if (!title.isEmpty()
+                    && !"Private video".equalsIgnoreCase(title)
+                    && !"Deleted video".equalsIgnoreCase(title)) {
+                    totalCount++;
+                    lines.append("- (").append(pubDate).append(") ").append(title);
+                    if (totalCount <= 30 && !desc.isEmpty()) {
+                        lines.append(" : ").append(desc);
+                    }
+                    lines.append("\n");
+                }
+                pos = snippetIdx + 9;
+            }
+
+            Matcher tokenMatcher = YT_NEXT_TOKEN_PATTERN.matcher(json);
+            if (tokenMatcher.find()) {
+                pageToken = tokenMatcher.group(1);
+            } else {
+                break;
+            }
+        }
+
+        if (totalCount == 0) {
+            return "";
+        }
+        return "총 " + totalCount + "개 영상(최신순):\n" + lines.toString();
+    }
+
+    private String extractJsonField(String json, String quotedKey) {
+        int keyIdx = json.indexOf(quotedKey);
+        if (keyIdx < 0) return "";
+        int colon = json.indexOf(':', keyIdx + quotedKey.length());
+        if (colon < 0) return "";
+        int start = json.indexOf('"', colon + 1);
+        if (start < 0) return "";
+
+        StringBuilder sb = new StringBuilder();
+        boolean escape = false;
+        for (int i = start + 1; i < json.length(); i++) {
+            char c = json.charAt(i);
+            if (escape) {
+                switch (c) {
+                    case 'n' -> sb.append(' ');
+                    case 'r' -> sb.append(' ');
+                    case 't' -> sb.append(' ');
+                    case '"' -> sb.append('"');
+                    case '\\' -> sb.append('\\');
+                    case '/' -> sb.append('/');
+                    case 'u' -> {
+                        if (i + 4 < json.length()) {
+                            String hex = json.substring(i + 1, i + 5);
+                            try {
+                                sb.append((char) Integer.parseInt(hex, 16));
+                                i += 4;
+                            } catch (NumberFormatException ignored) {}
+                        }
+                    }
+                    default -> sb.append(c);
+                }
+                escape = false;
+            } else if (c == '\\') {
+                escape = true;
+            } else if (c == '"') {
+                break;
+            } else {
+                sb.append(c);
+            }
+        }
+        return sb.toString();
     }
 
     private String cleanText(String s, int maxLen) {
@@ -433,44 +480,6 @@ public class JennyChatController {
     }
 
     private String extractFirstText(String json) {
-        int keyIdx = json.indexOf("\"text\"");
-        if (keyIdx < 0) return null;
-        int colon = json.indexOf(':', keyIdx);
-        if (colon < 0) return null;
-        int start = json.indexOf('"', colon + 1);
-        if (start < 0) return null;
-
-        StringBuilder sb = new StringBuilder();
-        boolean escape = false;
-        for (int i = start + 1; i < json.length(); i++) {
-            char c = json.charAt(i);
-            if (escape) {
-                switch (c) {
-                    case 'n' -> sb.append('\n');
-                    case 'r' -> sb.append('\r');
-                    case 't' -> sb.append('\t');
-                    case '"' -> sb.append('"');
-                    case '\\' -> sb.append('\\');
-                    case 'u' -> {
-                        if (i + 4 < json.length()) {
-                            String hex = json.substring(i + 1, i + 5);
-                            try {
-                                sb.append((char) Integer.parseInt(hex, 16));
-                                i += 4;
-                            } catch (NumberFormatException ignored) {}
-                        }
-                    }
-                    default -> sb.append(c);
-                }
-                escape = false;
-            } else if (c == '\\') {
-                escape = true;
-            } else if (c == '"') {
-                break;
-            } else {
-                sb.append(c);
-            }
-        }
-        return sb.toString();
+        return extractJsonField(json, "\"text\"");
     }
 }
