@@ -1,4 +1,4 @@
-/* Tchaikop.AX — 비서 제니 리셉션 위젯 v2 (살아있는 안내 비서 + 이동 명령 + 대화 기억) */
+/* Tchaikop.AX — 비서 제니 리셉션 위젯 v2.1 (추천 질문 버튼 + 새 대화 + 첫 방문 인사) */
 (function () {
   const POSE_INTERVAL_MS = 4000;
   const YOUTUBE_URL = "https://www.youtube.com/@TchaikopJenny";
@@ -21,12 +21,20 @@
     { key: "chat", label: "비서와 직접 대화", isChat: true }
   ];
 
+  const QUICK_CHIPS = [
+    { label: "차이콥님은 어떤 분?", prompt: "차이콥님이 어떤 분인지 발자취랑 요즘 공부 기준으로 소개해 주세요." },
+    { label: "요즘 공부하는 건?", prompt: "자유게시판 글을 기준으로 요즘 어떤 걸 공부하고 있는지 쉽게 알려 주세요." },
+    { label: "5개년 계획 요약", prompt: "향후 5개년 계획을 짧고 쉽게 요약해 주세요." },
+    { label: "자유게시판 가줘", prompt: "자유게시판으로 이동해 주세요." }
+  ];
+
   const KEY_CLOSED = "tchaikop_jenny_closed";
   const KEY_MUTED = "tchaikop_jenny_muted";
   const KEY_NAV_COUNT = "tchaikop_jenny_nav_count";
   const KEY_HISTORY = "tchaikop_jenny_history";
   const KEY_WEATHER = "tchaikop_jenny_weather";
   const KEY_CHAT_OPEN = "tchaikop_jenny_chat_open";
+  const KEY_VISIT_DATE = "tchaikop_jenny_visit_date";
   const MAX_HISTORY = 6;
 
   function safeGet(storage, key) {
@@ -34,6 +42,97 @@
   }
   function safeSet(storage, key, val) {
     try { storage.setItem(key, val); } catch (_) {}
+  }
+
+  function injectExtraStyles() {
+    if (document.getElementById("jenny-v2-extra-style")) return;
+    const style = document.createElement("style");
+    style.id = "jenny-v2-extra-style";
+    style.textContent = `
+      .jenny-head-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .jenny-reset-btn {
+        font-size: 11px;
+        font-weight: 600;
+        padding: 3px 8px;
+        border-radius: 999px;
+        border: 1px solid rgba(148, 163, 184, 0.5);
+        background: transparent;
+        color: inherit;
+        cursor: pointer;
+        white-space: nowrap;
+        line-height: 1.2;
+      }
+      .jenny-reset-btn:hover {
+        background: rgba(0, 71, 255, 0.1);
+        border-color: #0047ff;
+      }
+      .jenny-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        padding: 6px 10px 4px;
+        border-top: 1px solid rgba(148, 163, 184, 0.25);
+        background: rgba(248, 250, 252, 0.7);
+      }
+      .jenny-chip {
+        font-size: 11.5px;
+        font-weight: 600;
+        padding: 4px 9px;
+        border-radius: 999px;
+        border: 1px solid #cbd5e1;
+        background: #ffffff;
+        color: #1e293b;
+        cursor: pointer;
+        white-space: nowrap;
+        line-height: 1.25;
+        transition: background 0.15s, border-color 0.15s;
+      }
+      .jenny-chip:hover {
+        background: #dbeafe;
+        border-color: #0047ff;
+        color: #0047ff;
+      }
+      body.dark-mode .jenny-chips,
+      [data-theme="dark"] .jenny-chips {
+        background: rgba(15, 23, 42, 0.75);
+        border-top-color: rgba(100, 116, 139, 0.35);
+      }
+      body.dark-mode .jenny-chip,
+      [data-theme="dark"] .jenny-chip {
+        background: #1e293b;
+        border-color: #475569;
+        color: #f1f5f9;
+      }
+      body.dark-mode .jenny-chip:hover,
+      [data-theme="dark"] .jenny-chip:hover {
+        background: #1e3a8a;
+        border-color: #60a5fa;
+        color: #ffffff;
+      }
+      @media (max-width: 480px) {
+        .jenny-chips {
+          padding: 5px 8px 3px;
+          gap: 4px;
+        }
+        .jenny-chip {
+          font-size: 11px;
+          padding: 4px 8px;
+        }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  function todayStr() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
   }
 
   function loadHistory() {
@@ -136,9 +235,14 @@
 
   function init() {
     if (document.getElementById("jenny-widget-root")) return;
+    injectExtraStyles();
 
     const page = detectPage();
     captureWeather();
+
+    const today = todayStr();
+    const isFirstToday = safeGet(localStorage, KEY_VISIT_DATE) !== today;
+    safeSet(localStorage, KEY_VISIT_DATE, today);
 
     let isClosed = safeGet(localStorage, KEY_CLOSED) === "1";
     let isMuted = safeGet(localStorage, KEY_MUTED) !== "0";
@@ -184,7 +288,9 @@
     const subtitle = document.createElement("div");
     subtitle.className = "jenny-subtitle";
     const welcomeText = page.isLanding
-      ? `${timeGreeting()} 차이콥 연구실에 오신 걸 환영해요. 어디로 먼저 안내해 드릴까요?`
+      ? (isFirstToday
+          ? `${timeGreeting()} 오늘 처음 들러 주셨네요! 차이콥 연구실에 오신 걸 환영해요.`
+          : `${timeGreeting()} 다시 오셨네요. 어디로 먼저 안내해 드릴까요?`)
       : `${page.label} 페이지에 도착했습니다. 궁금한 게 있으면 편하게 물어보세요.`;
     subtitle.textContent = welcomeText;
 
@@ -236,13 +342,17 @@
     chatPanel.innerHTML = `
       <div class="jenny-chat-head">
         <span>비서 제니</span>
-        <button type="button" class="jenny-icon-btn" id="jenny-chat-close" title="대화 닫기">×</button>
+        <span class="jenny-head-actions">
+          <button type="button" class="jenny-reset-btn" id="jenny-chat-reset" title="대화 새로 시작">새 대화</button>
+          <button type="button" class="jenny-icon-btn" id="jenny-chat-close" title="대화 닫기">×</button>
+        </span>
       </div>
       <div class="jenny-voice-row">
         <select class="jenny-voice-select" id="jenny-voice-select" aria-label="목소리 선택"></select>
         <button type="button" class="jenny-mini-btn" id="jenny-voice-test">미리듣기</button>
       </div>
       <div class="jenny-chat-log" id="jenny-chat-log"></div>
+      <div class="jenny-chips" id="jenny-chips"></div>
       <div class="jenny-chat-input-row">
         <input type="text" class="jenny-chat-input" id="jenny-chat-input" placeholder="무엇이든 물어보거나 이동 요청..." />
         <button type="button" class="jenny-mic-btn" id="jenny-mic-btn">말하기</button>
@@ -255,6 +365,19 @@
     document.body.appendChild(root);
 
     renderMenus();
+
+    // 추천 질문 버튼 렌더링
+    const chipsBox = chatPanel.querySelector("#jenny-chips");
+    QUICK_CHIPS.forEach((chip) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "jenny-chip";
+      btn.textContent = chip.label;
+      btn.addEventListener("click", () => {
+        answerQuestion(chip.prompt);
+      });
+      chipsBox.appendChild(btn);
+    });
 
     // 첫 화면 스크롤 시작 시 자동으로 오른쪽 여백으로 이동
     function dockOnScroll() {
@@ -329,16 +452,32 @@
       return div;
     }
 
+    function showInitialGreeting() {
+      const firstLine = isFirstToday
+        ? `${timeGreeting()} 오늘 처음 찾아주셨네요! 차이콥 박사님의 비서 제니입니다.`
+        : `${timeGreeting()} 차이콥 박사님의 비서 제니입니다.`;
+      addMsg(
+        "bot",
+        `${firstLine} 아래 버튼을 누르시거나, 궁금한 점과 이동할 페이지를 편하게 말씀해 주세요.`
+      );
+    }
+
     // 이전 대화 복원 또는 시간대별 첫인사
     const history = loadHistory();
     if (history.length > 0) {
       history.forEach((h) => addMsg(h.role === "user" ? "user" : "bot", h.text));
     } else {
-      addMsg(
-        "bot",
-        `${timeGreeting()} 차이콥 박사님의 비서 제니입니다. 박사님 소개, 최신 학습 글 설명, 또는 "자유게시판으로 가줘" 같은 이동 요청까지 편하게 말씀해 주세요.`
-      );
+      showInitialGreeting();
     }
+
+    // 새 대화 버튼
+    chatPanel.querySelector("#jenny-chat-reset").addEventListener("click", () => {
+      try { sessionStorage.removeItem(KEY_HISTORY); } catch (_) {}
+      const log = chatPanel.querySelector("#jenny-chat-log");
+      log.innerHTML = "";
+      try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (_) {}
+      showInitialGreeting();
+    });
 
     function navigateSafely(navUrl) {
       if (!navUrl) return;
