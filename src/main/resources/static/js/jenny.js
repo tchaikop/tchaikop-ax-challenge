@@ -1,4 +1,4 @@
-/* Tchaikop.AX — 비서 제니 리셉션 위젯 (스위스 에디토리얼 · 스크롤 자동 이동 + AI 대화 연동) */
+/* Tchaikop.AX — 비서 제니 리셉션 위젯 v2 (살아있는 안내 비서 + 이동 명령 + 대화 기억) */
 (function () {
   const POSE_INTERVAL_MS = 4000;
   const YOUTUBE_URL = "https://www.youtube.com/@TchaikopJenny";
@@ -24,12 +24,33 @@
   const KEY_CLOSED = "tchaikop_jenny_closed";
   const KEY_MUTED = "tchaikop_jenny_muted";
   const KEY_NAV_COUNT = "tchaikop_jenny_nav_count";
+  const KEY_HISTORY = "tchaikop_jenny_history";
+  const KEY_WEATHER = "tchaikop_jenny_weather";
+  const KEY_CHAT_OPEN = "tchaikop_jenny_chat_open";
+  const MAX_HISTORY = 6;
 
   function safeGet(storage, key) {
     try { return storage.getItem(key); } catch (_) { return null; }
   }
   function safeSet(storage, key, val) {
     try { storage.setItem(key, val); } catch (_) {}
+  }
+
+  function loadHistory() {
+    try {
+      const raw = safeGet(sessionStorage, KEY_HISTORY);
+      if (!raw) return [];
+      const arr = JSON.parse(raw);
+      return Array.isArray(arr) ? arr.slice(-MAX_HISTORY) : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function saveHistory(arr) {
+    try {
+      safeSet(sessionStorage, KEY_HISTORY, JSON.stringify(arr.slice(-MAX_HISTORY)));
+    } catch (_) {}
   }
 
   function detectPage() {
@@ -39,11 +60,53 @@
     if (path.startsWith("/footprint")) return { key: "footprint", label: "발자취", isLanding: false };
     if (path.startsWith("/curriculum")) return { key: "curriculum", label: "과정 소개", isLanding: false };
     if (path.startsWith("/roadmap")) return { key: "roadmap", label: "5개년 계획", isLanding: false };
+    if (path.startsWith("/question/detail")) {
+      return { key: "detail", label: "게시글", isLanding: false, isDetail: true };
+    }
     if (path.startsWith("/question")) {
       if (qs.includes("board=notice")) return { key: "notice", label: "공지사항", isLanding: false };
       return { key: "free", label: "자유게시판", isLanding: false };
     }
     return { key: "other", label: "차이콥 연구실", isLanding: false };
+  }
+
+  function timeGreeting() {
+    const h = new Date().getHours();
+    if (h >= 5 && h < 11) return "좋은 아침이에요.";
+    if (h >= 11 && h < 17) return "편안한 오후네요.";
+    if (h >= 17 && h < 22) return "오늘 하루 수고 많으셨어요.";
+    return "늦은 시간까지 들러 주셨네요.";
+  }
+
+  function captureWeather() {
+    try {
+      const el = document.querySelector("#weather-widget, .weather-widget, [id*='weather'], [class*='weather']");
+      if (el) {
+        const text = (el.innerText || el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 120);
+        if (text.length >= 2) {
+          safeSet(sessionStorage, KEY_WEATHER, text);
+          return text;
+        }
+      }
+    } catch (_) {}
+    return safeGet(sessionStorage, KEY_WEATHER) || "";
+  }
+
+  function extractPageContext(page) {
+    let pageTitle = "";
+    let pageContent = "";
+    if (!page.isDetail) return { pageTitle, pageContent };
+    try {
+      const titleEl = document.querySelector(".detail-title, .question-title, .post-title, main h1, main h2, h1, h2");
+      if (titleEl) {
+        pageTitle = (titleEl.innerText || titleEl.textContent || "").replace(/\s+/g, " ").trim().slice(0, 160);
+      }
+      const bodyEl = document.querySelector(".detail-content, .question-content, .post-content, .card-text, article, main");
+      if (bodyEl) {
+        pageContent = (bodyEl.innerText || bodyEl.textContent || "").replace(/\s+/g, " ").trim().slice(0, 1000);
+      }
+    } catch (_) {}
+    return { pageTitle, pageContent };
   }
 
   function buildKeycap(item, activeKey) {
@@ -75,6 +138,8 @@
     if (document.getElementById("jenny-widget-root")) return;
 
     const page = detectPage();
+    captureWeather();
+
     let isClosed = safeGet(localStorage, KEY_CLOSED) === "1";
     let isMuted = safeGet(localStorage, KEY_MUTED) !== "0";
     let isDocked = !page.isLanding;
@@ -119,8 +184,8 @@
     const subtitle = document.createElement("div");
     subtitle.className = "jenny-subtitle";
     const welcomeText = page.isLanding
-      ? "차이콥 연구실에 오셨습니다. 방문을 환영합니다. 어디로 먼저 안내해 드릴까요?"
-      : `${page.label} 페이지에 도착했습니다.`;
+      ? `${timeGreeting()} 차이콥 연구실에 오신 걸 환영해요. 어디로 먼저 안내해 드릴까요?`
+      : `${page.label} 페이지에 도착했습니다. 궁금한 게 있으면 편하게 물어보세요.`;
     subtitle.textContent = welcomeText;
 
     frame.appendChild(img);
@@ -151,7 +216,10 @@
         shell.appendChild(frame);
       }
       shell.querySelectorAll('[data-action="chat"]').forEach((btn) => {
-        btn.addEventListener("click", () => chatPanel.classList.toggle("is-open"));
+        btn.addEventListener("click", () => {
+          const open = chatPanel.classList.toggle("is-open");
+          safeSet(sessionStorage, KEY_CHAT_OPEN, open ? "1" : "0");
+        });
       });
     }
 
@@ -162,6 +230,9 @@
 
     const chatPanel = document.createElement("div");
     chatPanel.className = "jenny-chat-panel";
+    if (!isClosed && safeGet(sessionStorage, KEY_CHAT_OPEN) === "1") {
+      chatPanel.classList.add("is-open");
+    }
     chatPanel.innerHTML = `
       <div class="jenny-chat-head">
         <span>비서 제니</span>
@@ -173,7 +244,7 @@
       </div>
       <div class="jenny-chat-log" id="jenny-chat-log"></div>
       <div class="jenny-chat-input-row">
-        <input type="text" class="jenny-chat-input" id="jenny-chat-input" placeholder="홈페이지 안내 질문..." />
+        <input type="text" class="jenny-chat-input" id="jenny-chat-input" placeholder="무엇이든 물어보거나 이동 요청..." />
         <button type="button" class="jenny-mic-btn" id="jenny-mic-btn">말하기</button>
       </div>
     `;
@@ -258,7 +329,32 @@
       return div;
     }
 
-    addMsg("bot", `안녕하세요! 차이콥 박사님의 비서 제니입니다. 현재 보고 계신 ${page.label} 페이지 안내가 필요하시면 편하게 말씀해 주세요.`);
+    // 이전 대화 복원 또는 시간대별 첫인사
+    const history = loadHistory();
+    if (history.length > 0) {
+      history.forEach((h) => addMsg(h.role === "user" ? "user" : "bot", h.text));
+    } else {
+      addMsg(
+        "bot",
+        `${timeGreeting()} 차이콥 박사님의 비서 제니입니다. 박사님 소개, 최신 학습 글 설명, 또는 "자유게시판으로 가줘" 같은 이동 요청까지 편하게 말씀해 주세요.`
+      );
+    }
+
+    function navigateSafely(navUrl) {
+      if (!navUrl) return;
+      if (navUrl === YOUTUBE_URL) {
+        setTimeout(() => {
+          window.open(navUrl, "_blank", "noopener,noreferrer");
+        }, 900);
+        return;
+      }
+      if (navUrl.startsWith("/")) {
+        safeSet(sessionStorage, KEY_CHAT_OPEN, "1");
+        setTimeout(() => {
+          window.location.href = navUrl;
+        }, 1200);
+      }
+    }
 
     async function answerQuestion(raw) {
       const q = (raw || "").trim();
@@ -266,13 +362,21 @@
       addMsg("user", q);
       const pendingEl = addMsg("bot", "잠시만요, 생각 중입니다...");
 
+      const weatherNow = captureWeather();
+      const pageCtx = extractPageContext(page);
+      const prevHistory = loadHistory();
+
       try {
         const res = await fetch("/api/jenny/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             message: q,
-            currentPath: window.location.pathname || "/"
+            currentPath: (window.location.pathname || "/") + (window.location.search || ""),
+            pageTitle: pageCtx.pageTitle,
+            pageContent: pageCtx.pageContent,
+            weather: weatherNow,
+            history: prevHistory
           })
         });
         if (!res.ok) throw new Error("network");
@@ -281,6 +385,14 @@
         pendingEl.textContent = reply;
         subtitle.textContent = reply;
         speak(reply);
+
+        prevHistory.push({ role: "user", text: q });
+        prevHistory.push({ role: "model", text: reply });
+        saveHistory(prevHistory);
+
+        if (data && data.nav) {
+          navigateSafely(String(data.nav).trim());
+        }
       } catch (_) {
         const fallback = `지금 잠시 연결이 고르지 않습니다. 현재 ${page.label} 페이지의 메뉴를 통해 바로 이동하실 수 있습니다.`;
         pendingEl.textContent = fallback;
@@ -308,6 +420,7 @@
       safeSet(localStorage, KEY_CLOSED, "1");
       root.classList.add("is-hidden");
       chatPanel.classList.remove("is-open");
+      safeSet(sessionStorage, KEY_CHAT_OPEN, "0");
       stopLoop();
     });
 
@@ -320,6 +433,7 @@
 
     chatPanel.querySelector("#jenny-chat-close").addEventListener("click", () => {
       chatPanel.classList.remove("is-open");
+      safeSet(sessionStorage, KEY_CHAT_OPEN, "0");
     });
 
     chatPanel.querySelector("#jenny-voice-test").addEventListener("click", () => {
@@ -368,7 +482,10 @@
     }
 
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") chatPanel.classList.remove("is-open");
+      if (e.key === "Escape") {
+        chatPanel.classList.remove("is-open");
+        safeSet(sessionStorage, KEY_CHAT_OPEN, "0");
+      }
     });
 
     // 포즈 전환: 첫 화면 정지(Pose 1), 이동/스크롤 후 4초 루프
