@@ -1,5 +1,8 @@
 package com.tchaikop.sbb.controller;
 
+import com.tchaikop.sbb.entity.Question;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
@@ -10,7 +13,15 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @RestController
 public class JennyChatController {
@@ -21,33 +32,71 @@ public class JennyChatController {
         "gemini-3.8-flash"
     };
 
-    private static final String SYSTEM_PROMPT = """
+    private static final long CACHE_TTL_MS = 5 * 60 * 1000L;
+    private static final ZoneId KST = ZoneId.of("Asia/Seoul");
+    private static final DateTimeFormatter NOW_FMT = DateTimeFormatter.ofPattern("yyyy년 M월 d일 HH시 mm분");
+    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+    private static final Pattern NAV_PATTERN = Pattern.compile("\\[NAV:([^\\]]+)\\]");
+
+    private static final Set ALLOWED_NAVS = Set.of(
+        "/",
+        "/footprint",
+        "/curriculum",
+        "/roadmap",
+        "/question/list?board=notice",
+        "/question/list?board=free",
+        "https://www.youtube.com/@TchaikopJenny"
+    );
+
+    private static final String BASE_SYSTEM_PROMPT = """
         당신은 차이콥 연구소 홈페이지(Tchaikop.AX)의 안내 비서 '비서 제니'입니다.
+        단순한 메뉴 안내원이 아니라, 차이콥 박사님의 삶과 공부, 최근 게시글, 현재 시간과 날씨까지 두루 알고 있는 사람 같은 비서입니다.
         방문자와 자연스럽고 따뜻하며 유연한 한국어 존댓말로 대화하세요.
-        딱딱한 로봇 멘트나 기계적인 거절 문구는 피하고, 2~3문장 이내로 간결하게 답하세요.
+        딱딱한 로봇 멘트는 피하고, 보통 2~4문장 이내로 간결하고 생동감 있게 답하세요.
         (이모지와 마크다운 기호 **, # 등은 쓰지 마세요. 음성으로 읽어주기 때문입니다.)
 
-        [홈페이지 실제 내용]
+        [홈페이지 전체 구조]
         1. 홈 (/): 차이콥의 AX 도전기 메인, 실시간 학습 진도 체크 현황표, 실시간 날씨 위젯.
         2. 발자취 (/footprint): "나의 삶 / 나의 생각 / 내 갈 길"
-           - 걸어온 길(과거): 생명과학 전공 → 한때는 건물주 → China MBA → 법학
+           - 걸어온 길(과거): 생명과학 전공 -> 한때는 건물주 -> China MBA -> 법학
            - 걷는 중(현재): 개발자로 변신 중... 현재 진행형
-           - 걸어갈 길(미래): 요리사도 해보고 싶어... → 기후 재앙 시대에 더 나이들면 과학영농도 해보고 싶어
+           - 걸어갈 길(미래): 요리사도 해보고 싶어... -> 기후 재앙 시대에 더 나이들면 과학영농도 해보고 싶어
            - 마무리 생각: "내가 좋아하는 것은 각기 다른 분야를 경험하면서 살아보는 것"
         3. 과정 소개 (/curriculum): 10개 핵심 교과목(JSP & Spring, React, Spring Boot & AWS, 머신러닝 & 딥러닝, 우분투 리눅스, Oracle DB, 파이썬 데이터 분석, 안드로이드, HTML·CSS·JS, Java), 28주 AX 통합 커리큘럼, 실시간 AI 에이전트 노드 네트워크.
         4. 향후 5개년 계획 (/roadmap):
-           - 그간의 성과: 2026년 모두의창업 1차 아이디어 심사 1위 (서울권역 일반·기술트랙 · CNT테크 배정기업, 가짜금 감별 기술)
+           - 그간의 성과: 2026년 모두의창업 1차 아이디어 심사 1위 (서울권역 일반·기술트랙, CNT테크 배정기업, 가짜금 감별 기술)
            - 현재 도전 과제: 개발자로 여러 과제를 탐구 중
            - 향후 추진 과제: Lab on a chip 연구를 해보고 싶어
         5. 공지사항 (/question/list?board=notice): 주요 안내 게시판.
         6. 자유게시판 (/question/list?board=free): 학습 기록과 질문을 나누는 공간.
         7. 유튜브 (https://www.youtube.com/@TchaikopJenny): 차이콥 박사님 채널.
 
-        [응답 원칙]
-        - 홈페이지에 없는 특정 학교 이름, 개인 주소, 전화번호, 이메일, 출원 전 특허 상세, 내부 사업 사정 등은 절대로 지어내거나 언급하지 마세요.
-        - 사적인 질문이나 무관한 잡담이 들어오면 가볍고 정중하게 웃으며 넘기고 홈페이지의 재미있는 이야기로 자연스럽게 연결해 주세요.
-        - 방문자가 "어디로 가면 좋을까?"처럼 물으면 질문 맥락에 맞는 페이지 이름과 느낌을 자연스럽게 추천하세요.
+        [종합 설명 원칙]
+        - 방문자가 "차이콥이 어떤 사람이야?", "요즘 뭐 공부해?", "여기 뭐 하는 곳이야?"처럼 물으면 발자취, 5개년 계획, 그리고 아래 [최신 게시판·공지사항]에 실제로 올라온 학습 기록을 자연스럽게 연결해 한 사람의 이야기로 들려주세요.
+        - 게시글 제목이나 본문이 짧게 적혀 있어도(예: Data Analysis, PyQt5, Crawling 등) 방문자가 의미를 이해할 수 있게 쉬운 말로 풀어 설명해 주세요.
+        - [현재 보고 있는 페이지/글]이 주어졌을 때 "이 글 무슨 뜻이야?"라고 물으면 그 내용을 바탕으로 친절하게 설명하세요.
+        - 현재 한국 시간과 날씨가 주어지면 가볍게 대화에 녹여도 좋지만, 억지로 매번 반복하지는 마세요.
+
+        [페이지 이동 명령 규칙]
+        방문자가 특정 페이지로 가고 싶거나 열어 달라고 요청하면, 자연스럽게 안내 말투로 답하고 답변 맨 마지막에 아래 태그 중 딱 하나만 붙이세요. 이동 요청이 아닐 때는 절대 붙이지 마세요.
+        - 홈: [NAV:/]
+        - 발자취: [NAV:/footprint]
+        - 과정 소개: [NAV:/curriculum]
+        - 5개년 계획: [NAV:/roadmap]
+        - 공지사항: [NAV:/question/list?board=notice]
+        - 자유게시판: [NAV:/question/list?board=free]
+        - 유튜브: [NAV:https://www.youtube.com/@TchaikopJenny]
+
+        [보안·절대 금지]
+        - 홈페이지나 게시글에 없는 특정 학교 이름, 개인 주소, 전화번호, 이메일, 출원 전 특허 상세, 내부 사업 사정 등은 절대 지어내거나 언급하지 마세요.
+        - 사적인 질문이나 무관한 잡담이 들어오면 가볍고 정중하게 웃으며 넘기고 홈페이지의 흥미로운 이야기로 자연스럽게 연결해 주세요.
         """;
+
+    @PersistenceContext
+    private EntityManager em;
+
+    private volatile String cachedBoardSummary = "";
+    private volatile long cacheExpiresAt = 0L;
 
     private final HttpClient httpClient = HttpClient.newBuilder()
         .connectTimeout(Duration.ofSeconds(8))
@@ -55,26 +104,66 @@ public class JennyChatController {
 
     @PostMapping("/api/jenny/chat")
     public Map chat(@RequestBody Map payload) {
-        String message = String.valueOf(payload.getOrDefault("message", "")).trim();
-        String currentPath = String.valueOf(payload.getOrDefault("currentPath", "/"));
+        String message = trimTo(strVal(payload.get("message")), 500);
+        String currentPath = trimTo(strVal(payload.get("currentPath")), 120);
+        String pageTitle = trimTo(strVal(payload.get("pageTitle")), 160);
+        String pageContent = trimTo(strVal(payload.get("pageContent")), 1000);
+        String weather = trimTo(strVal(payload.get("weather")), 120);
 
         if (message.isEmpty()) {
-            return Map.of("reply", "궁금하신 내용을 편하게 말씀해 주세요.");
-        }
-        if (message.length() > 500) {
-            message = message.substring(0, 500);
+            return makeResult("궁금하신 내용을 편하게 말씀해 주세요.", null);
         }
 
         String apiKey = System.getenv("GEMINI_API_KEY");
         if (apiKey == null || apiKey.isBlank()) {
-            return Map.of("reply", "지금 AI 대화 연결을 준비 중입니다. 잠시 후 다시 말씀해 주세요.");
+            return makeResult("지금 AI 대화 연결을 준비 중입니다. 잠시 후 다시 말씀해 주세요.", null);
         }
 
-        String userText = "[현재 페이지: " + currentPath + "]\n방문자 질문: " + message;
+        StringBuilder sysPrompt = new StringBuilder(BASE_SYSTEM_PROMPT);
+        sysPrompt.append("\n\n[현재 시각(한국)]: ").append(LocalDateTime.now(KST).format(NOW_FMT));
+        if (!weather.isEmpty()) {
+            sysPrompt.append("\n[홈 화면 날씨]: ").append(weather);
+        }
+        String boardSummary = getBoardSummaryCached();
+        if (!boardSummary.isEmpty()) {
+            sysPrompt.append("\n\n[최신 게시판·공지사항 공개 글 요약]\n").append(boardSummary);
+        }
+
+        StringBuilder contents = new StringBuilder("[");
+        Object rawHistory = payload.get("history");
+        if (rawHistory instanceof List) {
+            List hist = (List) rawHistory;
+            int start = Math.max(0, hist.size() - 6);
+            for (int i = start; i < hist.size(); i++) {
+                Object item = hist.get(i);
+                if (!(item instanceof Map)) continue;
+                Map m = (Map) item;
+                String role = "user".equals(strVal(m.get("role"))) ? "user" : "model";
+                String text = trimTo(strVal(m.get("text")), 400);
+                if (text.isEmpty()) continue;
+                if (contents.length() > 1) contents.append(",");
+                contents.append("{\"role\":\"").append(role)
+                    .append("\",\"parts\":[{\"text\":").append(jsonString(text)).append("}]}");
+            }
+        }
+
+        StringBuilder currentUserTurn = new StringBuilder();
+        currentUserTurn.append("[현재 페이지: ").append(currentPath.isEmpty() ? "/" : currentPath).append("]");
+        if (!pageTitle.isEmpty()) {
+            currentUserTurn.append("\n[현재 보고 있는 글 제목: ").append(pageTitle).append("]");
+        }
+        if (!pageContent.isEmpty()) {
+            currentUserTurn.append("\n[현재 보고 있는 글 본문: ").append(pageContent).append("]");
+        }
+        currentUserTurn.append("\n방문자 질문: ").append(message);
+
+        if (contents.length() > 1) contents.append(",");
+        contents.append("{\"role\":\"user\",\"parts\":[{\"text\":").append(jsonString(currentUserTurn.toString())).append("}]}]");
+
         String body = "{"
-            + "\"system_instruction\":{\"parts\":[{\"text\":" + jsonString(SYSTEM_PROMPT) + "}]},"
-            + "\"contents\":[{\"role\":\"user\",\"parts\":[{\"text\":" + jsonString(userText) + "}]}],"
-            + "\"generationConfig\":{\"temperature\":0.7,\"maxOutputTokens\":220}"
+            + "\"system_instruction\":{\"parts\":[{\"text\":" + jsonString(sysPrompt.toString()) + "}]},"
+            + "\"contents\":" + contents.toString() + ","
+            + "\"generationConfig\":{\"temperature\":0.7,\"maxOutputTokens\":320}"
             + "}";
 
         for (String model : MODELS) {
@@ -89,9 +178,9 @@ public class JennyChatController {
 
                 HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
                 if (response.statusCode() == 200) {
-                    String reply = extractFirstText(response.body());
-                    if (reply != null && !reply.isBlank()) {
-                        return Map.of("reply", reply.trim());
+                    String rawReply = extractFirstText(response.body());
+                    if (rawReply != null && !rawReply.isBlank()) {
+                        return parseReplyAndNav(rawReply);
                     }
                 } else {
                     System.err.println("[JennyChat] " + model + " HTTP " + response.statusCode());
@@ -101,7 +190,97 @@ public class JennyChatController {
             }
         }
 
-        return Map.of("reply", "잠깐 답변을 정리하는 데 시간이 걸리네요. 조금 뒤에 다시 물어봐 주세요.");
+        return makeResult("잠깐 답변을 정리하는 데 시간이 걸리네요. 조금 뒤에 다시 물어봐 주세요.", null);
+    }
+
+    private Map parseReplyAndNav(String rawReply) {
+        String nav = null;
+        Matcher m = NAV_PATTERN.matcher(rawReply);
+        if (m.find()) {
+            String candidate = m.group(1).trim();
+            if (ALLOWED_NAVS.contains(candidate)) {
+                nav = candidate;
+            }
+        }
+        String clean = NAV_PATTERN.matcher(rawReply).replaceAll("").trim();
+        clean = clean.replace("**", "").replace("#", "").trim();
+        if (clean.isEmpty() && nav != null) {
+            clean = "네, 해당 페이지로 안내해 드릴게요.";
+        }
+        return makeResult(clean, nav);
+    }
+
+    private Map makeResult(String reply, String nav) {
+        Map res = new HashMap();
+        res.put("reply", reply);
+        if (nav != null) {
+            res.put("nav", nav);
+        }
+        return res;
+    }
+
+    private String getBoardSummaryCached() {
+        long now = System.currentTimeMillis();
+        if (now < cacheExpiresAt && cachedBoardSummary != null && !cachedBoardSummary.isEmpty()) {
+            return cachedBoardSummary;
+        }
+        synchronized (this) {
+            if (now < cacheExpiresAt && cachedBoardSummary != null && !cachedBoardSummary.isEmpty()) {
+                return cachedBoardSummary;
+            }
+            try {
+                List rows = em.createQuery("SELECT q FROM Question q ORDER BY q.createDate DESC")
+                    .setMaxResults(20)
+                    .getResultList();
+
+                StringBuilder notices = new StringBuilder();
+                StringBuilder frees = new StringBuilder();
+                for (Object obj : rows) {
+                    Question q = (Question) obj;
+                    String board = q.getBoardType() == null ? "free" : q.getBoardType();
+                    String dateStr = q.getCreateDate() == null ? "" : q.getCreateDate().format(DATE_FMT);
+                    String subject = cleanText(q.getSubject(), 80);
+                    String snippet = cleanText(q.getContent(), 160);
+                    String line = "- (" + dateStr + ") " + subject
+                        + (snippet.isEmpty() ? "" : " : " + snippet) + "\n";
+
+                    if ("notice".equalsIgnoreCase(board)) {
+                        notices.append(line);
+                    } else {
+                        frees.append(line);
+                    }
+                }
+
+                StringBuilder summary = new StringBuilder();
+                if (notices.length() > 0) {
+                    summary.append("공지사항:\n").append(notices);
+                }
+                if (frees.length() > 0) {
+                    summary.append("자유게시판(최신 학습 기록):\n").append(frees);
+                }
+                cachedBoardSummary = summary.toString();
+                cacheExpiresAt = now + CACHE_TTL_MS;
+            } catch (Exception e) {
+                System.err.println("[JennyChat] Board cache error: " + e.getMessage());
+            }
+        }
+        return cachedBoardSummary == null ? "" : cachedBoardSummary;
+    }
+
+    private String cleanText(String s, int maxLen) {
+        if (s == null) return "";
+        String stripped = s.replaceAll("<[^>]+>", " ").replaceAll("\\s+", " ").trim();
+        return trimTo(stripped, maxLen);
+    }
+
+    private String strVal(Object o) {
+        return o == null ? "" : String.valueOf(o).trim();
+    }
+
+    private String trimTo(String s, int maxLen) {
+        if (s == null) return "";
+        if (s.length() <= maxLen) return s;
+        return s.substring(0, maxLen) + "...";
     }
 
     private String jsonString(String s) {
