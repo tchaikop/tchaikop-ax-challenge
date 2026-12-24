@@ -13,7 +13,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -55,10 +57,13 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
             && adminEmail.trim().equalsIgnoreCase(email);
         String role = isAdmin ? "ROLE_ADMIN" : "ROLE_USER";
 
+        Map attrs = new HashMap(oauth2User.getAttributes());
+        attrs.put("username", user.getUsername());
+
         return new DefaultOAuth2User(
             Collections.singletonList(new SimpleGrantedAuthority(role)),
-            oauth2User.getAttributes(),
-            "email"
+            attrs,
+            "username"
         );
     }
 
