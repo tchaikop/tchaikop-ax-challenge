@@ -4,6 +4,128 @@
     <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon-sun.svg}">
     <link rel="stylesheet" th:href="@{/css/jenny.css}">
 
+    <style>
+        .site-header,
+        .site-header * {
+            box-sizing: border-box;
+        }
+
+        .site-header .container.header-inner {
+            max-width: 1360px !important;
+            width: 100%;
+            margin: 0 auto;
+            padding: 0 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .site-header .header-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        .site-header .drawer-trigger,
+        .site-header .brand-logo,
+        .site-header .back-btn,
+        .site-header .nav-link,
+        .site-header .nav-btn,
+        .site-header .theme-toggle {
+            white-space: nowrap !important;
+            flex-shrink: 0 !important;
+        }
+
+        .site-header .main-nav {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: nowrap;
+            min-width: 0;
+        }
+
+        .site-header .nav-link {
+            font-size: 0.92rem;
+            padding: 6px 4px;
+        }
+
+        .site-header .nav-btn {
+            padding: 6px 12px !important;
+        }
+
+        .site-header .nav-divider {
+            flex-shrink: 0;
+        }
+
+        /* 태블릿 및 작은 화면: 2줄 구조 + 아래 메뉴 부드러운 가로 스크롤 */
+        @media (max-width: 1080px) {
+            .site-header .container.header-inner {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 8px;
+                padding: 10px 16px;
+            }
+
+            .site-header .header-left {
+                width: 100%;
+                justify-content: flex-start;
+                gap: 8px;
+            }
+
+            .site-header .back-btn {
+                margin-left: auto;
+            }
+
+            .site-header .main-nav {
+                width: 100%;
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+                scrollbar-width: none;
+                padding: 4px 0 2px;
+                gap: 12px;
+                border-top: 1px solid rgba(148, 163, 184, 0.25);
+            }
+
+            .site-header .main-nav::-webkit-scrollbar {
+                display: none;
+            }
+        }
+
+        /* 작은 휴대폰 (360~480px) */
+        @media (max-width: 480px) {
+            .site-header .container.header-inner {
+                padding: 8px 12px;
+                gap: 6px;
+            }
+
+            .site-header .drawer-trigger {
+                padding: 6px 9px !important;
+                font-size: 0.82rem !important;
+            }
+
+            .site-header .brand-logo {
+                font-size: 1.05rem !important;
+            }
+
+            .site-header .back-btn {
+                font-size: 0.78rem !important;
+                padding: 5px 8px !important;
+            }
+
+            .site-header .nav-link {
+                font-size: 0.84rem !important;
+                padding: 5px 2px;
+            }
+
+            .site-header .nav-btn {
+                padding: 5px 10px !important;
+                font-size: 0.82rem !important;
+            }
+        }
+    </style>
+
     <div id="scroll-progress" class="scroll-progress"></div>
 
     <header class="site-header">
