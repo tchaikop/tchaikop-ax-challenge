@@ -1,4 +1,4 @@
-/* Tchaikop.AX — 비서 제니 리셉션 위젯 v2.2 (자연스러운 추천 질문 + 깔끔한 대화창) */
+/* Tchaikop.AX — 비서 제니 리셉션 위젯 v2.3 (드래그 이동 + 위치 기억 + 자연스러운 대화창) */
 (function () {
   const POSE_INTERVAL_MS = 4000;
   const YOUTUBE_URL = "https://www.youtube.com/@TchaikopJenny";
@@ -35,6 +35,7 @@
   const KEY_WEATHER = "tchaikop_jenny_weather";
   const KEY_CHAT_OPEN = "tchaikop_jenny_chat_open";
   const KEY_VISIT_DATE = "tchaikop_jenny_visit_date";
+  const KEY_CHAT_POS = "tchaikop_jenny_chat_pos";
   const MAX_HISTORY = 6;
 
   function safeGet(storage, key) {
@@ -49,6 +50,31 @@
     const style = document.createElement("style");
     style.id = "jenny-v2-extra-style";
     style.textContent = `
+      .jenny-chat-panel {
+        position: fixed !important;
+        left: 20px;
+        bottom: 20px;
+        right: auto;
+        top: auto;
+        transform: none !important;
+        z-index: 1050 !important;
+        touch-action: none;
+      }
+      .jenny-chat-head {
+        cursor: grab;
+        user-select: none;
+        -webkit-user-select: none;
+        touch-action: none;
+      }
+      .jenny-chat-head:active {
+        cursor: grabbing;
+      }
+      .jenny-drag-hint {
+        font-size: 10px;
+        font-weight: 500;
+        color: #64748b;
+        margin-left: 6px;
+      }
       .jenny-head-actions {
         display: inline-flex;
         align-items: center;
@@ -95,6 +121,10 @@
         background: #dbeafe;
         border-color: #0047ff;
         color: #0047ff;
+      }
+      body.dark-mode .jenny-drag-hint,
+      [data-theme="dark"] .jenny-drag-hint {
+        color: #94a3b8;
       }
       body.dark-mode .jenny-chips,
       [data-theme="dark"] .jenny-chips {
@@ -150,6 +180,87 @@
     try {
       safeSet(sessionStorage, KEY_HISTORY, JSON.stringify(arr.slice(-MAX_HISTORY)));
     } catch (_) {}
+  }
+
+  function clampPosition(panel, left, top) {
+    const margin = 8;
+    const w = panel.offsetWidth || 310;
+    const h = panel.offsetHeight || 360;
+    const maxLeft = Math.max(margin, window.innerWidth - w - margin);
+    const maxTop = Math.max(margin, window.innerHeight - h - margin);
+    return {
+      left: Math.min(Math.max(margin, left), maxLeft),
+      top: Math.min(Math.max(margin, top), maxTop)
+    };
+  }
+
+  function applySavedPos(panel) {
+    try {
+      const raw = safeGet(sessionStorage, KEY_CHAT_POS);
+      if (!raw) return;
+      const pos = JSON.parse(raw);
+      if (typeof pos.left === "number" && typeof pos.top === "number") {
+        const clamped = clampPosition(panel, pos.left, pos.top);
+        panel.style.left = clamped.left + "px";
+        panel.style.top = clamped.top + "px";
+        panel.style.right = "auto";
+        panel.style.bottom = "auto";
+      }
+    } catch (_) {}
+  }
+
+  function makeDraggable(panel, handle) {
+    let dragging = false;
+    let startX = 0;
+    let startY = 0;
+    let originLeft = 0;
+    let originTop = 0;
+
+    handle.addEventListener("pointerdown", (e) => {
+      if (e.target.closest("button")) return;
+      dragging = true;
+      const rect = panel.getBoundingClientRect();
+      startX = e.clientX;
+      startY = e.clientY;
+      originLeft = rect.left;
+      originTop = rect.top;
+      panel.style.left = rect.left + "px";
+      panel.style.top = rect.top + "px";
+      panel.style.right = "auto";
+      panel.style.bottom = "auto";
+      try { handle.setPointerCapture(e.pointerId); } catch (_) {}
+      e.preventDefault();
+    });
+
+    handle.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      const clamped = clampPosition(panel, originLeft + dx, originTop + dy);
+      panel.style.left = clamped.left + "px";
+      panel.style.top = clamped.top + "px";
+    });
+
+    function endDrag(e) {
+      if (!dragging) return;
+      dragging = false;
+      try { handle.releasePointerCapture(e.pointerId); } catch (_) {}
+      const rect = panel.getBoundingClientRect();
+      safeSet(sessionStorage, KEY_CHAT_POS, JSON.stringify({ left: rect.left, top: rect.top }));
+    }
+
+    handle.addEventListener("pointerup", endDrag);
+    handle.addEventListener("pointercancel", endDrag);
+
+    window.addEventListener("resize", () => {
+      if (!panel.classList.contains("is-open")) return;
+      if (panel.style.top) {
+        const rect = panel.getBoundingClientRect();
+        const clamped = clampPosition(panel, rect.left, rect.top);
+        panel.style.left = clamped.left + "px";
+        panel.style.top = clamped.top + "px";
+      }
+    });
   }
 
   function detectPage() {
@@ -325,6 +436,7 @@
         btn.addEventListener("click", () => {
           const open = chatPanel.classList.toggle("is-open");
           safeSet(sessionStorage, KEY_CHAT_OPEN, open ? "1" : "0");
+          if (open) applySavedPos(chatPanel);
         });
       });
     }
@@ -340,8 +452,8 @@
       chatPanel.classList.add("is-open");
     }
     chatPanel.innerHTML = `
-      <div class="jenny-chat-head">
-        <span>비서 제니</span>
+      <div class="jenny-chat-head" id="jenny-chat-drag-handle" title="끌어서 원하는 위치로 이동">
+        <span>비서 제니<span class="jenny-drag-hint">끌어서 이동</span></span>
         <span class="jenny-head-actions">
           <button type="button" class="jenny-reset-btn" id="jenny-chat-reset" title="대화 새로 시작">새 대화</button>
           <button type="button" class="jenny-icon-btn" id="jenny-chat-close" title="대화 닫기">×</button>
@@ -357,12 +469,16 @@
 
     root.appendChild(shell);
     root.appendChild(reopenBtn);
-    root.appendChild(chatPanel);
     document.body.appendChild(root);
+    document.body.appendChild(chatPanel);
+
+    if (chatPanel.classList.contains("is-open")) {
+      applySavedPos(chatPanel);
+    }
+    makeDraggable(chatPanel, chatPanel.querySelector("#jenny-chat-drag-handle"));
 
     renderMenus();
 
-    // 추천 질문 버튼 렌더링
     const chipsBox = chatPanel.querySelector("#jenny-chips");
     QUICK_CHIPS.forEach((chip) => {
       const btn = document.createElement("button");
@@ -375,7 +491,6 @@
       chipsBox.appendChild(btn);
     });
 
-    // 첫 화면 스크롤 시작 시 자동으로 오른쪽 여백으로 이동
     function dockOnScroll() {
       if (isDocked || isClosed) return;
       if (window.scrollY > 80) {
@@ -390,7 +505,6 @@
       window.addEventListener("scroll", dockOnScroll, { passive: true });
     }
 
-    // 고정 한국어 음성 자동 선택 (Google 한국의 ko-KR 우선)
     let preferredVoice = null;
     function pickKoreanVoice() {
       try {
@@ -598,7 +712,6 @@
       }
     });
 
-    // 포즈 전환: 첫 화면 정지(Pose 1), 이동/스크롤 후 4초 루프
     let poseIdx = 0;
     let poseTimer = null;
     let swapTimer = null;
