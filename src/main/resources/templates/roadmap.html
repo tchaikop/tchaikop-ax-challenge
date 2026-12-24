@@ -4,69 +4,42 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>향후 5개년 계획 | Tchaikop의 AX 도전기</title>
-    <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon-sun.svg}">
     <link rel="stylesheet" th:href="@{/css/style.css}">
     <style>
-        .rm-page {
-            --rm-bg: #f8fafc;
-            --rm-card: #ffffff;
-            --rm-text: #111827;
-            --rm-muted: #64748b;
-            --rm-border: #e2e8f0;
-            --rm-past: #64748b;
-            --rm-past-bg: #f1f5f9;
-            --rm-now: #0047ff;
-            --rm-now-bg: #eff6ff;
-            --rm-next: #059669;
-            --rm-next-bg: #ecfdf5;
-
-            max-width: 960px;
+        .rm-wrap {
+            max-width: 1080px;
             margin: 0 auto;
-            padding: 64px 20px 96px;
-        }
-
-        body.dark-mode .rm-page,
-        [data-theme="dark"] .rm-page {
-            --rm-bg: #0f172a;
-            --rm-card: #1e293b;
-            --rm-text: #f8fafc;
-            --rm-muted: #94a3b8;
-            --rm-border: #334155;
-            --rm-past: #94a3b8;
-            --rm-past-bg: rgba(148, 163, 184, 0.12);
-            --rm-now: #60a5fa;
-            --rm-now-bg: rgba(0, 71, 255, 0.18);
-            --rm-next: #34d399;
-            --rm-next-bg: rgba(5, 150, 105, 0.16);
+            padding: 56px 24px 96px;
         }
 
         .rm-hero {
-            margin-bottom: 56px;
-            border-bottom: 1px solid var(--rm-border);
+            margin-bottom: 48px;
             padding-bottom: 32px;
+            border-bottom: 1px solid #e2e8f0;
         }
 
         .rm-eyebrow {
             font-size: 12px;
             font-weight: 700;
             letter-spacing: 0.14em;
-            color: var(--rm-now);
+            color: #0047ff;
+            margin-bottom: 12px;
             text-transform: uppercase;
-            margin-bottom: 14px;
         }
 
-        .rm-title {
-            font-size: clamp(2rem, 5vw, 3rem);
+        .rm-hero h1 {
+            font-size: clamp(32px, 4.5vw, 48px);
             font-weight: 800;
-            letter-spacing: -0.03em;
+            line-height: 1.22;
+            letter-spacing: -0.02em;
+            color: #0f172a;
             margin: 0;
-            color: var(--rm-text);
         }
 
         .rm-list {
             display: flex;
             flex-direction: column;
-            gap: 40px;
+            gap: 32px;
         }
 
         .rm-card {
@@ -74,187 +47,176 @@
             grid-template-columns: 1fr 1fr;
             gap: 36px;
             align-items: center;
-            background: var(--rm-card);
-            border: 1px solid var(--rm-border);
-            border-radius: 16px;
             padding: 28px;
-            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
+            border-radius: 16px;
+            border: 1.5px solid #cbd5e1;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
         }
 
         .rm-card.is-past {
-            border-left: 5px solid var(--rm-past);
-            background: linear-gradient(to right, var(--rm-past-bg), var(--rm-card) 30%);
+            background: #e2e8f0;
+            border-color: #94a3b8;
+            border-left: 6px solid #475569;
         }
 
-        .rm-card.is-now {
-            border: 2px solid var(--rm-now);
-            border-left: 6px solid var(--rm-now);
-            background: linear-gradient(to right, var(--rm-now-bg), var(--rm-card) 34%);
-            box-shadow: 0 12px 32px rgba(0, 71, 255, 0.10);
+        .rm-card.is-present {
+            background: #dbeafe;
+            border-color: #0047ff;
+            border-left: 6px solid #0047ff;
         }
 
-        .rm-card.is-next {
-            border-left: 5px solid var(--rm-next);
-            background: linear-gradient(to right, var(--rm-next-bg), var(--rm-card) 32%);
+        .rm-card.is-future {
+            background: #d1fae5;
+            border-color: #059669;
+            border-left: 6px solid #059669;
         }
 
         .rm-card.is-reverse .rm-media { order: 2; }
         .rm-card.is-reverse .rm-body { order: 1; }
 
         .rm-media {
-            background: #f8fafc;
-            border: 1px solid var(--rm-border);
-            border-radius: 14px;
+            border-radius: 12px;
             overflow: hidden;
-            aspect-ratio: 1 / 1;
+            background: #ffffff;
+            box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
         }
 
         .rm-media img {
             width: 100%;
-            height: 100%;
-            object-fit: cover;
+            height: auto;
             display: block;
+        }
+
+        .rm-body {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 14px;
         }
 
         .rm-badge {
             display: inline-flex;
             align-items: center;
-            gap: 6px;
-            font-size: 11px;
-            font-weight: 700;
-            letter-spacing: 0.06em;
-            padding: 4px 10px;
+            padding: 6px 14px;
             border-radius: 999px;
-            margin-bottom: 14px;
-        }
-
-        .rm-card.is-past .rm-badge {
-            color: var(--rm-past);
-            background: var(--rm-past-bg);
-        }
-
-        .rm-card.is-now .rm-badge {
-            color: var(--rm-now);
-            background: var(--rm-now-bg);
-        }
-
-        .rm-card.is-next .rm-badge {
-            color: var(--rm-next);
-            background: var(--rm-next-bg);
-        }
-
-        .rm-live-dot {
-            width: 6px;
-            height: 6px;
-            border-radius: 50%;
-            background: var(--rm-now);
-            animation: rmPulse 1.8s infinite;
-        }
-
-        @keyframes rmPulse {
-            0%, 100% { opacity: 1; transform: scale(1); }
-            50% { opacity: 0.35; transform: scale(0.8); }
-        }
-
-        .rm-period {
             font-size: 13px;
-            font-weight: 600;
-            color: var(--rm-muted);
-            margin: 0 0 8px;
+            font-weight: 700;
+            color: #ffffff;
+            line-height: 1.2;
         }
 
-        .rm-heading {
-            margin: 0 0 10px;
-            font-size: clamp(1.35rem, 2.8vw, 1.85rem);
+        .rm-card.is-past .rm-badge { background: #475569; }
+        .rm-card.is-present .rm-badge { background: #0047ff; }
+        .rm-card.is-future .rm-badge { background: #059669; }
+
+        .rm-title {
+            font-size: clamp(20px, 2.4vw, 26px);
             font-weight: 800;
-            letter-spacing: -0.02em;
-            color: var(--rm-text);
-            word-break: keep-all;
-        }
-
-        .rm-accent {
-            color: var(--rm-now);
+            line-height: 1.38;
+            color: #0f172a;
+            margin: 0;
         }
 
         .rm-desc {
-            margin: 0;
             font-size: 15px;
-            color: var(--rm-muted);
-            word-break: keep-all;
+            line-height: 1.6;
+            color: #334155;
+            margin: 0;
         }
 
-        @media (max-width: 760px) {
-            .rm-page {
-                padding: 40px 16px 72px;
-            }
+        /* Dark Mode */
+        body.dark-mode .rm-hero,
+        [data-theme="dark"] .rm-hero {
+            border-bottom-color: #334155;
+        }
+        body.dark-mode .rm-hero h1,
+        [data-theme="dark"] .rm-hero h1,
+        body.dark-mode .rm-title,
+        [data-theme="dark"] .rm-title {
+            color: #f8fafc;
+        }
+        body.dark-mode .rm-desc,
+        [data-theme="dark"] .rm-desc {
+            color: #cbd5e1;
+        }
+        body.dark-mode .rm-media,
+        [data-theme="dark"] .rm-media {
+            background: #1e293b;
+        }
+        body.dark-mode .rm-card.is-past,
+        [data-theme="dark"] .rm-card.is-past {
+            background: #334155;
+            border-color: #64748b;
+            border-left-color: #94a3b8;
+        }
+        body.dark-mode .rm-card.is-present,
+        [data-theme="dark"] .rm-card.is-present {
+            background: #1e3a8a;
+            border-color: #60a5fa;
+            border-left-color: #60a5fa;
+        }
+        body.dark-mode .rm-card.is-future,
+        [data-theme="dark"] .rm-card.is-future {
+            background: #064e3b;
+            border-color: #34d399;
+            border-left-color: #34d399;
+        }
 
-            .rm-hero {
-                margin-bottom: 36px;
-                padding-bottom: 24px;
-            }
-
-            .rm-list {
-                gap: 28px;
-            }
-
+        @media (max-width: 768px) {
+            .rm-wrap { padding: 36px 16px 72px; }
             .rm-card {
                 grid-template-columns: 1fr;
                 gap: 20px;
                 padding: 20px;
             }
-
-            .rm-card.is-reverse .rm-media,
-            .rm-card.is-reverse .rm-body {
-                order: initial;
-            }
+            .rm-card.is-reverse .rm-media { order: 1; }
+            .rm-card.is-reverse .rm-body { order: 2; }
         }
     </style>
 </head>
 <body>
     <div th:replace="~{fragments/header :: headerFragment}"></div>
 
-    <main class="rm-page">
-        <header class="rm-hero">
-            <div class="rm-eyebrow">5-Year Plan</div>
-            <h1 class="rm-title">향후 5개년 계획</h1>
-        </header>
+    <main class="rm-wrap">
+        <section class="rm-hero">
+            <div class="rm-eyebrow">5-YEAR PLAN</div>
+            <h1>향후 5개년 계획</h1>
+        </section>
 
-        <section class="rm-list" aria-label="향후 5개년 계획 목록">
+        <section class="rm-list">
             <article class="rm-card is-past is-reverse">
                 <div class="rm-media">
                     <img th:src="@{/img/roadmap/past1-startup.gif}" alt="2026년 모두의창업 1차 아이디어 심사 1위">
                 </div>
                 <div class="rm-body">
                     <span class="rm-badge">그간의 성과</span>
-                    <p class="rm-period">2026년 모두의창업 1차</p>
-                    <h2 class="rm-heading">아이디어 심사 <span class="rm-accent">1위</span></h2>
-                    <p class="rm-desc">「모두의 창업」 서울권역 일반·기술트랙 · CNT테크 배정기업</p>
+                    <h2 class="rm-title">2026년 모두의창업 1차 · 아이디어 심사 1위</h2>
+                    <p class="rm-desc">서울권역 일반·기술트랙 · CNT테크 배정기업, 가짜금 감별 기술</p>
                 </div>
             </article>
 
-            <article class="rm-card is-now">
+            <article class="rm-card is-present">
                 <div class="rm-media">
                     <img th:src="@{/img/footprint/step5-dev.gif}" alt="개발자로 여러 과제를 탐구 중">
                 </div>
                 <div class="rm-body">
-                    <span class="rm-badge">
-                        <span class="rm-live-dot" aria-hidden="true"></span>
-                        현재 도전 과제
-                    </span>
-                    <h2 class="rm-heading">개발자로 여러 과제를 탐구 중</h2>
+                    <span class="rm-badge">현재 도전 과제</span>
+                    <h2 class="rm-title">개발자로 여러 과제를 탐구 중</h2>
                 </div>
             </article>
 
-            <article class="rm-card is-next is-reverse">
+            <article class="rm-card is-future is-reverse">
                 <div class="rm-media">
                     <img th:src="@{/img/roadmap/next-lab.gif}" alt="Lab on a chip 연구를 해보고 싶어">
                 </div>
                 <div class="rm-body">
                     <span class="rm-badge">향후 추진 과제</span>
-                    <h2 class="rm-heading">Lab on a chip 연구를 해보고 싶어</h2>
+                    <h2 class="rm-title">Lab on a chip 연구를 해보고 싶어</h2>
                 </div>
             </article>
         </section>
     </main>
+
+    <script th:src="@{/js/jenny.js}" defer></script>
 </body>
 </html>
