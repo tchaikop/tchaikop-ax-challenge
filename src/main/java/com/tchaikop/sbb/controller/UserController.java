@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import com.tchaikop.sbb.service.TelegramNotifier;
 import com.tchaikop.sbb.service.UserService;
 
 import lombok.RequiredArgsConstructor;
@@ -18,6 +19,7 @@ import lombok.RequiredArgsConstructor;
 public class UserController {
 
     private final UserService userService;
+    private final TelegramNotifier telegramNotifier;
 
     @GetMapping("/signup")
     public String signup() {
@@ -36,6 +38,7 @@ public class UserController {
         }
         try {
             userService.create(username, email, password1);
+            telegramNotifier.notifyNewUser(username, "일반 회원가입");
         } catch (DataIntegrityViolationException e) {
             model.addAttribute("errorMsg", "이미 등록된 사용자 ID 또는 이메일입니다.");
             return "signup_form";
