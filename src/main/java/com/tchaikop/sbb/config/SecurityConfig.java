@@ -32,7 +32,7 @@ public class SecurityConfig {
                 "/css/**", "/js/**", "/images/**", "/img/**", "/image/**",
                 "/assets/**", "/audio/**", "/favicon.ico",
                 "/", "/curriculum", "/roadmap", "/footprint",
-                "/api/jenny/chat", "/api/ticker",
+                "/api/jenny/chat", "/api/ticker", "/api/startup-radar",
                 "/question/list", "/question/detail/**",
                 "/user/login", "/user/signup",
                 "/oauth2/**", "/login/oauth2/**"
