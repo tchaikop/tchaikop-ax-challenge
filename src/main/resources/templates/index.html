@@ -7,9 +7,190 @@
     <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon-sun.svg}">
 
     <link rel="stylesheet" th:href="@{/css/style.css}">
+    <style>
+        .tk-bar {
+            width: 100%;
+            background: #0f172a;
+            color: #f8fafc;
+            border-bottom: 1px solid #1e293b;
+            font-size: 12.5px;
+            line-height: 1;
+            overflow: hidden;
+        }
+
+        .tk-inner {
+            max-width: 1360px;
+            margin: 0 auto;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0 16px;
+            box-sizing: border-box;
+        }
+
+        .tk-news-wrap {
+            flex: 1 1 auto;
+            min-width: 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            overflow: hidden;
+        }
+
+        .tk-live {
+            flex: 0 0 auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 8px;
+            border-radius: 999px;
+            background: #1e293b;
+            color: #ffffff;
+            font-size: 10.5px;
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            white-space: nowrap;
+        }
+
+        .tk-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #ef4444;
+            animation: tk-pulse 1.5s infinite;
+        }
+
+        @keyframes tk-pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.35; }
+        }
+
+        .tk-marquee {
+            flex: 1 1 auto;
+            min-width: 0;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .tk-track {
+            display: inline-flex;
+            align-items: center;
+            gap: 28px;
+            white-space: nowrap;
+            will-change: transform;
+            animation: tk-scroll 55s linear infinite;
+        }
+
+        .tk-marquee:hover .tk-track {
+            animation-play-state: paused;
+        }
+
+        @keyframes tk-scroll {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+
+        .tk-news-link {
+            color: #e2e8f0;
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        .tk-news-link:hover {
+            color: #60a5fa;
+            text-decoration: underline;
+        }
+
+        .tk-sep {
+            color: #475569;
+            font-size: 10px;
+        }
+
+        .tk-markets {
+            flex: 0 0 auto;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding-left: 12px;
+            border-left: 1px solid #334155;
+            white-space: nowrap;
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+
+        .tk-markets::-webkit-scrollbar {
+            display: none;
+        }
+
+        .tk-q {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 11.5px;
+            white-space: nowrap;
+        }
+
+        .tk-q-label {
+            color: #94a3b8;
+            font-weight: 700;
+        }
+
+        .tk-q-price {
+            color: #f8fafc;
+            font-weight: 700;
+        }
+
+        .tk-q-chg.up { color: #f87171; }
+        .tk-q-chg.down { color: #60a5fa; }
+        .tk-q-chg.flat { color: #94a3b8; }
+
+        @media (max-width: 900px) {
+            .tk-inner {
+                height: auto;
+                flex-direction: column;
+                align-items: stretch;
+                gap: 0;
+                padding: 0;
+            }
+
+            .tk-news-wrap {
+                height: 32px;
+                padding: 0 12px;
+            }
+
+            .tk-markets {
+                height: 28px;
+                padding: 0 12px;
+                border-left: none;
+                border-top: 1px solid #1e293b;
+                gap: 12px;
+            }
+
+            .tk-q {
+                font-size: 11px;
+            }
+        }
+    </style>
 </head>
 <body>
     <div th:replace="~{fragments/header :: headerFragment}"></div>
+
+    <div id="live-ticker-bar" class="tk-bar" aria-label="실시간 뉴스 및 시세">
+        <div class="tk-inner">
+            <div class="tk-news-wrap">
+                <span class="tk-live"><span class="tk-dot"></span>LIVE</span>
+                <div class="tk-marquee">
+                    <div id="tk-news-track" class="tk-track">
+                        <span class="tk-news-link">실시간 뉴스를 불러오는 중...</span>
+                    </div>
+                </div>
+            </div>
+            <div id="tk-markets" class="tk-markets">
+                <span class="tk-q"><span class="tk-q-label">시세</span><span class="tk-q-price">불러오는 중...</span></span>
+            </div>
+        </div>
+    </div>
 
     <main class="main-content">
         <section class="hero-section">
@@ -197,5 +378,86 @@
     <div th:replace="~{fragments/footer :: footerFragment}"></div>
     <script th:src="@{/js/weather.js}"></script>
     <script defer th:src="@{/js/lab-pulse.js}"></script>
+    <script th:inline="none">
+        (function () {
+            const track = document.getElementById("tk-news-track");
+            const marketsEl = document.getElementById("tk-markets");
+            let lastNewsSig = "";
+
+            function renderNews(news) {
+                if (!Array.isArray(news) || news.length === 0) return;
+                const sig = news.map(n => n.title || "").join("|");
+                if (sig === lastNewsSig) return;
+                lastNewsSig = sig;
+
+                const frag = document.createDocumentFragment();
+                const doubled = news.concat(news);
+                doubled.forEach(function (item, idx) {
+                    const a = document.createElement("a");
+                    a.className = "tk-news-link";
+                    a.textContent = item.title || "";
+                    if (item.url && (item.url.startsWith("http://") || item.url.startsWith("https://"))) {
+                        a.href = item.url;
+                        a.target = "_blank";
+                        a.rel = "noopener noreferrer";
+                    } else {
+                        a.href = "#";
+                    }
+                    frag.appendChild(a);
+
+                    if (idx < doubled.length - 1) {
+                        const sep = document.createElement("span");
+                        sep.className = "tk-sep";
+                        sep.textContent = "◆";
+                        frag.appendChild(sep);
+                    }
+                });
+                track.innerHTML = "";
+                track.appendChild(frag);
+            }
+
+            function renderMarkets(markets) {
+                if (!Array.isArray(markets) || markets.length === 0) return;
+                const frag = document.createDocumentFragment();
+                markets.forEach(function (m) {
+                    const wrap = document.createElement("span");
+                    wrap.className = "tk-q";
+
+                    const lbl = document.createElement("span");
+                    lbl.className = "tk-q-label";
+                    lbl.textContent = m.label || "";
+
+                    const pr = document.createElement("span");
+                    pr.className = "tk-q-price";
+                    pr.textContent = m.price || "";
+
+                    const chg = document.createElement("span");
+                    chg.className = "tk-q-chg " + (m.dir || "flat");
+                    chg.textContent = m.change || "";
+
+                    wrap.appendChild(lbl);
+                    wrap.appendChild(pr);
+                    wrap.appendChild(chg);
+                    frag.appendChild(wrap);
+                });
+                marketsEl.innerHTML = "";
+                marketsEl.appendChild(frag);
+            }
+
+            function loadTicker() {
+                fetch("/api/ticker")
+                    .then(function (r) { return r.ok ? r.json() : null; })
+                    .then(function (data) {
+                        if (!data) return;
+                        renderNews(data.news);
+                        renderMarkets(data.markets);
+                    })
+                    .catch(function () {});
+            }
+
+            loadTicker();
+            setInterval(loadTicker, 120000);
+        })();
+    </script>
 </body>
 </html>
