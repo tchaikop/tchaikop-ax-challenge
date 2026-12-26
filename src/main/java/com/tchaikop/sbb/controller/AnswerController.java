@@ -18,6 +18,7 @@ import com.tchaikop.sbb.entity.Question;
 import com.tchaikop.sbb.entity.SiteUser;
 import com.tchaikop.sbb.service.AnswerService;
 import com.tchaikop.sbb.service.QuestionService;
+import com.tchaikop.sbb.service.TelegramNotifier;
 import com.tchaikop.sbb.service.UserService;
 
 @Controller
@@ -32,6 +33,9 @@ public class AnswerController {
     @Autowired
     private UserService userService;
 
+    @Autowired
+    private TelegramNotifier telegramNotifier;
+
     @PreAuthorize("isAuthenticated()")
     @PostMapping("/answer/create/{id}")
     public String createAnswer(@PathVariable("id") Integer id,
@@ -41,6 +45,8 @@ public class AnswerController {
         SiteUser siteUser = this.userService.getUser(principal.getName());
         if (question != null) {
             this.answerService.create(question, content, siteUser);
+            String authorName = siteUser != null ? siteUser.getUsername() : principal.getName();
+            this.telegramNotifier.notifyNewComment(question.getSubject(), authorName, content);
         }
         return String.format("redirect:/question/detail/%s", id);
     }
