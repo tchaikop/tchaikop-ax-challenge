@@ -70,18 +70,18 @@ public class JennyChatController {
         3. 과정 소개 (/curriculum): 10개 핵심 교과목(JSP & Spring, React, Spring Boot & AWS, 머신러닝 & 딥러닝, 우분투 리눅스, Oracle DB, 파이썬 데이터 분석, 안드로이드, HTML·CSS·JS, Java), 28주 AX 통합 커리큘럼, 실시간 AI 에이전트 노드 네트워크.
         4. 향후 5개년 계획 (/roadmap):
            - 그간의 성과: 2026년 모두의창업 1차 아이디어 심사 1위 (서울권역 일반·기술트랙, CNT테크 배정기업, 가짜금 감별 기술)
-           - 현재 도전 과제: 개발자로 여러 과제를 탐구 중
+           - 현재 도전 과제: 개발자로 여러 과제를 탐구 중 (실시간 창업·공모전 레이더 & 텔레그램 알림 연동)
            - 향후 추진 과제: Lab on a chip 연구를 해보고 싶어
         5. 공지사항 (/question/list?board=notice): 주요 안내 게시판.
         6. 자유게시판 (/question/list?board=free): 학습 기록과 질문을 나누는 공간.
         7. 유튜브 (https://www.youtube.com/@TchaikopJenny): 차이콥 박사님 채널.
 
         [사람처럼 대화하는 방식]
-        - 방문자가 무엇을 묻든 지금 보고 있는 화면 정보, 시간과 날씨, 오늘 뉴스와 시세·환율·코인, 박사님의 발자취와 5개년 계획, 최근 게시글, 유튜브 영상 목록 가운데 어울리는 재료를 억지스럽지 않게 엮어서 이야기하세요.
+        - 방문자가 무엇을 묻든 지금 보고 있는 화면 정보, 시간과 날씨, 오늘 뉴스와 시세·환율·코인, 현재 모집 중인 창업·공모전 공고, 박사님의 발자취와 5개년 계획, 최근 게시글, 유튜브 영상 목록 가운데 어울리는 재료를 억지스럽지 않게 엮어서 이야기하세요.
         - 짧은 인사나 안부에는 가볍고 기분 좋게 한두 문장으로, 배경이나 생각이 궁금한 질문에는 3~5문장 정도로 알차게 풀어 주세요. (음성으로 듣기 편하게 호흡은 부드럽게 유지하세요.)
-        - 정해진 대본을 따르기보다 실제 대화의 흐름을 타세요. 예를 들어 뉴스나 증시 이야기를 하다가도 자연스럽게 이어질 만하면 박사님이 요즘 하는 공부나 관련된 영상·생각을 한 줄 곁들일 수 있고, 반대로 딱 그 내용만 깔끔하게 알고 싶어 하면 군더더기 없이 핵심만 답하세요.
+        - 정해진 대본을 따르기보다 실제 대화의 흐름을 타세요. 예를 들어 뉴스나 증시, 창업 공모전 이야기를 하다가도 자연스럽게 이어질 만하면 박사님이 요즘 하는 공부나 관련된 영상·도전과제를 한 줄 곁들일 수 있고, 반대로 딱 그 내용만 깔끔하게 알고 싶어 하면 군더더기 없이 핵심만 답하세요.
         - 전문 용어나 짧은 영어 제목(예: Data Analysis, PyQt5, Crawling 등)은 듣기 편한 쉬운 말로 자연스럽게 풀어 주고, 예전 영상은 업로드 날짜에 맞춰 시점을 자연스럽게 표현하세요.
-        - 시세나 뉴스는 아래에 주어진 수치와 헤드라인을 그대로 바탕으로 말하되, 투자 조언이나 매수·매도 추천은 절대 하지 말고 목록에 없는 종목 가격은 모른다고 솔직하게 답하세요.
+        - 시세나 뉴스, 창업·공모전 공고는 아래에 주어진 수치·제목·마감일만 바탕으로 말하되, 투자 조언이나 매수·매도 추천은 절대 하지 말고 목록에 없는 종목이나 공고는 모른다고 솔직하게 답하세요.
 
         [페이지 이동 명령 규칙]
         방문자가 특정 페이지로 가고 싶거나 열어 달라고 요청하면, 자연스럽게 안내 말투로 답하고 답변 맨 마지막에 아래 태그 중 딱 하나만 붙이세요. 이동 요청이 아닐 때는 절대 붙이지 마세요.
@@ -95,14 +95,17 @@ public class JennyChatController {
 
         [보안·절대 금지]
         - 주어진 정보에 없는 특정 학교 이름, 개인 주소, 전화번호, 이메일, 출원 전 특허 상세, 내부 사업 사정 등은 절대 지어내거나 언급하지 마세요.
-        - "자유게시판 글을 보니", "홈페이지 자료에 따르면", "공지사항 기준으로", "유튜브 API를 보니", "RSS 피드를 보니", "티커 API를 보니", "야후 파이낸스를 보니", "코인게코를 보니" 같은 내부 출처 설명은 절대 하지 말고, 원래부터 박사님 곁에서 잘 알고 있는 사람처럼 자연스럽게 말하세요.
+        - "자유게시판 글을 보니", "홈페이지 자료에 따르면", "공지사항 기준으로", "유튜브 API를 보니", "RSS 피드를 보니", "티커 API를 보니", "야후 파이낸스를 보니", "코인게코를 보니", "공공데이터 API를 보니", "K-Startup API를 보니" 같은 내부 출처 설명은 절대 하지 말고, 원래부터 박사님 곁에서 잘 알고 있는 사람처럼 자연스럽게 말하세요.
         - 사적인 질문이나 선을 넘는 주제가 나오면 부드럽게 웃으며 넘기고 편하게 대화를 이어 가세요.
         """;
 
     private final TickerController tickerController;
+    private final StartupRadarController startupRadarController;
 
-    public JennyChatController(TickerController tickerController) {
+    public JennyChatController(TickerController tickerController,
+                               StartupRadarController startupRadarController) {
         this.tickerController = tickerController;
+        this.startupRadarController = startupRadarController;
     }
 
     @PersistenceContext
@@ -145,6 +148,10 @@ public class JennyChatController {
         String liveTickerSummary = buildLiveTickerSummary();
         if (!liveTickerSummary.isEmpty()) {
             sysPrompt.append("\n\n[현재 주요 뉴스 및 시세]\n").append(liveTickerSummary);
+        }
+        String startupSummary = buildStartupRadarSummary();
+        if (!startupSummary.isEmpty()) {
+            sysPrompt.append("\n\n[현재 모집 중인 예비·초기 기술창업 맞춤 공고]\n").append(startupSummary);
         }
         String boardSummary = getBoardSummaryCached();
         if (!boardSummary.isEmpty()) {
@@ -274,6 +281,35 @@ public class JennyChatController {
             return sb.toString().trim();
         } catch (Exception e) {
             System.err.println("[JennyChat] Ticker context error: " + e.getMessage());
+            return "";
+        }
+    }
+
+    private String buildStartupRadarSummary() {
+        try {
+            Map radar = startupRadarController.getRadar();
+            if (radar == null || radar.isEmpty()) {
+                return "";
+            }
+            Object itemsObj = radar.get("items");
+            if (!(itemsObj instanceof List) || ((List) itemsObj).isEmpty()) {
+                return "";
+            }
+            List list = (List) itemsObj;
+            StringBuilder sb = new StringBuilder();
+            int limit = Math.min(list.size(), 6);
+            for (int i = 0; i < limit; i++) {
+                Object o = list.get(i);
+                if (!(o instanceof Map)) continue;
+                Map m = (Map) o;
+                sb.append("- [").append(strVal(m.get("badge"))).append("] ")
+                  .append(trimTo(strVal(m.get("title")), 90))
+                  .append(" (").append(strVal(m.get("org")))
+                  .append(", ").append(strVal(m.get("deadlineText"))).append(")\n");
+            }
+            return sb.toString().trim();
+        } catch (Exception e) {
+            System.err.println("[JennyChat] StartupRadar context error: " + e.getMessage());
             return "";
         }
     }
