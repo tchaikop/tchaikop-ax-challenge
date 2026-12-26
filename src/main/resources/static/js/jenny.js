@@ -1,15 +1,15 @@
-/* Tchaikop.AX — 비서 제니 리셉션 위젯 v2.3 (드래그 이동 + 위치 기억 + 자연스러운 대화창) */
+/* Tchaikop.AX — 비서 제니 리셉션 위젯 v2.4 (호명 즉시 응답 + 말 끊기 + 화면/음성 동기화) */
 (function () {
   const POSE_INTERVAL_MS = 4000;
+  const CHAT_TIMEOUT_MS = 18000;
   const YOUTUBE_URL = "https://www.youtube.com/@TchaikopJenny";
 
-   const POSES = [
+  const POSES = [
     "https://cdn.jsdelivr.net/gh/tchaikop/tchaikop-ax-challenge@master/src/main/resources/static/img/jenny/pose1.gif",
     "https://cdn.jsdelivr.net/gh/tchaikop/tchaikop-ax-challenge@master/src/main/resources/static/img/jenny/pose2.gif",
     "https://cdn.jsdelivr.net/gh/tchaikop/tchaikop-ax-challenge@master/src/main/resources/static/img/jenny/pose3.gif",
     "https://cdn.jsdelivr.net/gh/tchaikop/tchaikop-ax-challenge@master/src/main/resources/static/img/jenny/pose4.gif"
   ];
-
 
   const MENUS = [
     { key: "home", label: "홈", href: "/" },
@@ -23,11 +23,18 @@
   ];
 
   const QUICK_CHIPS = [
-    { label: "차이콥님은 어떤 분?", prompt: "차이콥님은 어떤 분이에요?" },
+    { label: "차이콥은 어떤 분?", prompt: "차이콥은 어떤 분이에요?" },
     { label: "요즘 공부하는 건?", prompt: "요즘 어떤 공부를 하고 계세요?" },
     { label: "5개년 계획 요약", prompt: "향후 5개년 계획을 쉽게 알려 주세요." },
     { label: "자유게시판 가줘", prompt: "자유게시판으로 이동해 주세요." }
   ];
+
+  const WAKE_REPLIES = [
+    "네, 여기 있어요! 무엇을 도와드릴까요?",
+    "네, 비서 제니예요. 편하게 말씀해 주세요.",
+    "네, 부르셨나요? 궁금한 거 먼저 말씀해 주세요."
+  ];
+  const WAKE_PATTERN = /^(안녕\s*하세요?|안녕|하이|야|저기|여보세요)?\s*(비서\s*)?제니(야|님|씨|아)?[\s!?.,~]*$/;
 
   const KEY_CLOSED = "tchaikop_jenny_closed";
   const KEY_MUTED = "tchaikop_jenny_muted";
@@ -122,6 +129,11 @@
         background: #dbeafe;
         border-color: #0047ff;
         color: #0047ff;
+      }
+      .jenny-mic-btn.is-listening {
+        background: #ef4444 !important;
+        color: #ffffff !important;
+        border-color: #ef4444 !important;
       }
       body.dark-mode .jenny-drag-hint,
       [data-theme="dark"] .jenny-drag-hint {
@@ -365,6 +377,11 @@
       safeSet(sessionStorage, KEY_NAV_COUNT, String(navCount));
     }
 
+    let activeReqId = 0;
+    let activeAbort = null;
+    let activeTimeout = null;
+    let wakeIdx = 0;
+
     const root = document.createElement("div");
     root.id = "jenny-widget-root";
     const dockSide = navCount % 2 === 1 ? "dock-right" : "dock-left";
@@ -403,7 +420,7 @@
       ? (isFirstToday
           ? `${timeGreeting()} 오늘 처음 들러 주셨네요! 차이콥 연구실에 오신 걸 환영해요.`
           : `${timeGreeting()} 다시 오셨네요. 어디로 먼저 안내해 드릴까요?`)
-      : `${page.label} 페이지에 도착했습니다. 궁금한 게 있으면 편하게 물어보세요.`;
+      : `${page.label} 페이지예요. 궁금한 게 있으면 편하게 불러 주세요.`;
     subtitle.textContent = welcomeText;
 
     frame.appendChild(img);
@@ -523,8 +540,16 @@
       }
     } catch (_) {}
 
+    function stopSpeaking() {
+      try {
+        if (window.speechSynthesis) {
+          window.speechSynthesis.cancel();
+        }
+      } catch (_) {}
+    }
+
     function speak(text) {
-      if (isMuted) return;
+      if (isMuted || !text) return;
       try {
         if (!window.speechSynthesis) return;
         if (!preferredVoice) pickKoreanVoice();
@@ -535,6 +560,17 @@
         if (preferredVoice) utt.voice = preferredVoice;
         window.speechSynthesis.speak(utt);
       } catch (_) {}
+    }
+
+    function abortPendingRequest() {
+      if (activeTimeout) {
+        clearTimeout(activeTimeout);
+        activeTimeout = null;
+      }
+      if (activeAbort) {
+        try { activeAbort.abort(); } catch (_) {}
+        activeAbort = null;
+      }
     }
 
     function addMsg(who, text) {
@@ -549,12 +585,9 @@
 
     function showInitialGreeting() {
       const firstLine = isFirstToday
-        ? `${timeGreeting()} 오늘 처음 찾아주셨네요! 차이콥 박사님의 비서 제니입니다.`
-        : `${timeGreeting()} 차이콥 박사님의 비서 제니입니다.`;
-      addMsg(
-        "bot",
-        `${firstLine} 아래 버튼을 누르시거나, 궁금한 점과 이동할 페이지를 편하게 말씀해 주세요.`
-      );
+        ? `${timeGreeting()} 차이콥의 비서 제니예요.`
+        : `${timeGreeting()} 비서 제니예요.`;
+      addMsg("bot", `${firstLine} 무엇을 도와드릴까요?`);
     }
 
     const history = loadHistory();
@@ -565,10 +598,12 @@
     }
 
     chatPanel.querySelector("#jenny-chat-reset").addEventListener("click", () => {
+      activeReqId += 1;
+      abortPendingRequest();
+      stopSpeaking();
       try { sessionStorage.removeItem(KEY_HISTORY); } catch (_) {}
       const log = chatPanel.querySelector("#jenny-chat-log");
       log.innerHTML = "";
-      try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (_) {}
       showInitialGreeting();
     });
 
@@ -588,20 +623,52 @@
       }
     }
 
+    function respondLocally(q, reply) {
+      addMsg("user", q);
+      addMsg("bot", reply);
+      subtitle.textContent = reply;
+      speak(reply);
+
+      const prevHistory = loadHistory();
+      prevHistory.push({ role: "user", text: q });
+      prevHistory.push({ role: "model", text: reply });
+      saveHistory(prevHistory);
+    }
+
     async function answerQuestion(raw) {
       const q = (raw || "").trim();
       if (!q) return;
+
+      activeReqId += 1;
+      const myReqId = activeReqId;
+      abortPendingRequest();
+      stopSpeaking();
+
+      if (WAKE_PATTERN.test(q)) {
+        const wakeReply = WAKE_REPLIES[wakeIdx % WAKE_REPLIES.length];
+        wakeIdx += 1;
+        respondLocally(q, wakeReply);
+        return;
+      }
+
       addMsg("user", q);
-      const pendingEl = addMsg("bot", "잠시만요, 생각 중입니다...");
+      const pendingEl = addMsg("bot", "잠시만요...");
 
       const weatherNow = captureWeather();
       const pageCtx = extractPageContext(page);
       const prevHistory = loadHistory();
 
+      const controller = new AbortController();
+      activeAbort = controller;
+      activeTimeout = setTimeout(() => {
+        try { controller.abort(); } catch (_) {}
+      }, CHAT_TIMEOUT_MS);
+
       try {
         const res = await fetch("/api/jenny/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
           body: JSON.stringify({
             message: q,
             currentPath: (window.location.pathname || "/") + (window.location.search || ""),
@@ -611,8 +678,11 @@
             history: prevHistory
           })
         });
+        if (myReqId !== activeReqId) return;
         if (!res.ok) throw new Error("network");
         const data = await res.json();
+        if (myReqId !== activeReqId) return;
+
         const reply = (data && data.reply) ? String(data.reply).trim() : "다시 한 번 말씀해 주실 수 있을까요?";
         pendingEl.textContent = reply;
         subtitle.textContent = reply;
@@ -625,14 +695,41 @@
         if (data && data.nav) {
           navigateSafely(String(data.nav).trim());
         }
-      } catch (_) {
-        const fallback = `지금 잠시 연결이 고르지 않습니다. 현재 ${page.label} 페이지의 메뉴를 통해 바로 이동하실 수 있습니다.`;
+      } catch (err) {
+        if (myReqId !== activeReqId) return;
+        const isTimeout = err && err.name === "AbortError";
+        const fallback = isTimeout
+          ? "답변이 조금 늦어졌어요. 한 번만 다시 말씀해 주실 수 있을까요?"
+          : `지금 연결이 잠시 고르지 않아요. ${page.label} 메뉴로 바로 이동하실 수 있어요.`;
         pendingEl.textContent = fallback;
         subtitle.textContent = fallback;
         speak(fallback);
+      } finally {
+        if (myReqId === activeReqId) {
+          if (activeTimeout) {
+            clearTimeout(activeTimeout);
+            activeTimeout = null;
+          }
+          activeAbort = null;
+        }
       }
+
       const log = chatPanel.querySelector("#jenny-chat-log");
       log.scrollTop = log.scrollHeight;
+    }
+
+    const micBtn = chatPanel.querySelector("#jenny-mic-btn");
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    let isListening = false;
+
+    function stopListening() {
+      isListening = false;
+      micBtn.classList.remove("is-listening");
+      if (SR) micBtn.textContent = "말하기";
+      if (recognition) {
+        try { recognition.stop(); } catch (_) {}
+      }
     }
 
     const muteBtn = topbar.querySelector("#jenny-mute-btn");
@@ -641,7 +738,7 @@
       safeSet(localStorage, KEY_MUTED, isMuted ? "1" : "0");
       muteBtn.textContent = isMuted ? "🔇" : "🔊";
       if (isMuted) {
-        try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (_) {}
+        stopSpeaking();
       } else {
         speak(subtitle.textContent);
       }
@@ -653,6 +750,10 @@
       root.classList.add("is-hidden");
       chatPanel.classList.remove("is-open");
       safeSet(sessionStorage, KEY_CHAT_OPEN, "0");
+      activeReqId += 1;
+      abortPendingRequest();
+      stopSpeaking();
+      stopListening();
       stopLoop();
     });
 
@@ -666,36 +767,60 @@
     chatPanel.querySelector("#jenny-chat-close").addEventListener("click", () => {
       chatPanel.classList.remove("is-open");
       safeSet(sessionStorage, KEY_CHAT_OPEN, "0");
+      stopSpeaking();
+      stopListening();
     });
 
     const inputEl = chatPanel.querySelector("#jenny-chat-input");
     inputEl.addEventListener("keydown", (e) => {
       if (e.key === "Enter") {
+        stopListening();
         answerQuestion(inputEl.value);
         inputEl.value = "";
       }
     });
 
-    const micBtn = chatPanel.querySelector("#jenny-mic-btn");
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    let recognition = null;
     if (SR) {
       micBtn.addEventListener("click", () => {
+        if (isListening) {
+          stopListening();
+          return;
+        }
+        stopSpeaking();
         try {
           if (!recognition) {
             recognition = new SR();
             recognition.lang = "ko-KR";
             recognition.interimResults = false;
-            recognition.onresult = (evt) => {
-              answerQuestion(evt.results[0][0].transcript);
+            recognition.onstart = () => {
+              isListening = true;
+              micBtn.classList.add("is-listening");
+              micBtn.textContent = "듣는 중";
             };
-            recognition.onend = () => micBtn.classList.remove("is-listening");
-            recognition.onerror = () => micBtn.classList.remove("is-listening");
+            recognition.onresult = (evt) => {
+              const text = evt.results && evt.results[0] && evt.results[0][0]
+                ? evt.results[0][0].transcript
+                : "";
+              if (text.trim()) {
+                answerQuestion(text);
+              }
+            };
+            recognition.onend = () => {
+              isListening = false;
+              micBtn.classList.remove("is-listening");
+              micBtn.textContent = "말하기";
+            };
+            recognition.onerror = () => {
+              isListening = false;
+              micBtn.classList.remove("is-listening");
+              micBtn.textContent = "말하기";
+            };
           }
-          micBtn.classList.add("is-listening");
           recognition.start();
         } catch (_) {
+          isListening = false;
           micBtn.classList.remove("is-listening");
+          micBtn.textContent = "말하기";
         }
       });
     } else {
@@ -710,6 +835,8 @@
       if (e.key === "Escape") {
         chatPanel.classList.remove("is-open");
         safeSet(sessionStorage, KEY_CHAT_OPEN, "0");
+        stopSpeaking();
+        stopListening();
       }
     });
 
