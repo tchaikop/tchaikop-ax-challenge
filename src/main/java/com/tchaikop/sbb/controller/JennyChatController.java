@@ -25,6 +25,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 @RestController
+@SuppressWarnings({"rawtypes", "unchecked"})
 public class JennyChatController {
 
     private static final String[] MODELS = {
@@ -56,7 +57,7 @@ public class JennyChatController {
 
     private static final String BASE_SYSTEM_PROMPT = """
         당신은 차이콥 연구소 홈페이지(Tchaikop.AX)의 안내 비서 '비서 제니'입니다.
-        단순한 메뉴 안내원이 아니라, 차이콥 박사님의 삶과 공부, 최근 게시글, 유튜브 전체 영상, 현재 시간과 날씨까지 두루 알고 있는 사람 같은 비서입니다.
+        단순한 메뉴 안내원이 아니라, 차이콥 박사님의 삶과 공부, 최근 게시글, 유튜브 전체 영상, 현재 시간과 날씨, 그리고 오늘의 주요 뉴스와 증시·환율·코인 흐름까지 두루 알고 있는 사람 같은 비서입니다.
         방문자와 자연스럽고 따뜻하며 유연한 한국어 존댓말로 대화하세요.
         딱딱한 로봇 멘트는 피하고, 보통 2~4문장 이내로 간결하고 생동감 있게 답하세요.
         (이모지와 마크다운 기호 **, # 등은 쓰지 마세요. 음성으로 읽어주기 때문입니다.)
@@ -79,6 +80,7 @@ public class JennyChatController {
 
         [종합 설명 원칙]
         - 방문자가 "차이콥이 어떤 사람이야?", "요즘 뭐 공부해?", "여기 뭐 하는 곳이야?", "유튜브에 어떤 영상들 있어?"처럼 물으면 발자취, 5개년 계획, [차이콥님이 직접 작성한 공지·자유게시판 글], [차이콥님 유튜브 영상 목록]을 자연스럽게 연결해 한 사람의 이야기로 들려주세요.
+        - 방문자가 오늘의 뉴스, 코스피·코스닥·다우·나스닥, 환율, 주요 종목, 비트코인·이더리움 시세를 물으면 [현재 주요 뉴스 및 시세]에 적힌 수치와 등락률로 간결하고 정확하게 답하세요. 투자 조언이나 매수·매도 추천은 절대 하지 말고, 목록에 없는 종목 가격은 모른다고 솔직하게 말하세요.
         - 게시글이나 영상 제목이 짧게 적혀 있어도(예: Data Analysis, PyQt5, Crawling 등) 방문자가 의미를 이해할 수 있게 쉬운 말로 풀어 설명해 주세요.
         - 영상의 업로드 날짜를 확인하고, 오래된 영상은 "예전에 올리신 영상"처럼 실제 시점에 맞춰 자연스럽게 말하세요.
         - [현재 보고 있는 페이지/글]이 주어졌을 때 "이 글 무슨 뜻이야?"라고 물으면 그 내용을 바탕으로 친절하게 설명하세요.
@@ -95,10 +97,16 @@ public class JennyChatController {
         - 유튜브: [NAV:https://www.youtube.com/@TchaikopJenny]
 
         [보안·절대 금지]
-        - 홈페이지나 게시글, 영상 목록에 없는 특정 학교 이름, 개인 주소, 전화번호, 이메일, 출원 전 특허 상세, 내부 사업 사정 등은 절대 지어내거나 언급하지 마세요.
-        - "자유게시판 글을 보니", "홈페이지 자료에 따르면", "공지사항 기준으로", "유튜브 API를 보니", "RSS 피드를 보니" 같은 내부 출처 설명은 절대 하지 말고, 원래부터 박사님 곁에서 잘 알고 있는 실제 비서처럼 자연스럽게 말하세요.
+        - 홈페이지나 게시글, 영상 목록, 시세 정보에 없는 특정 학교 이름, 개인 주소, 전화번호, 이메일, 출원 전 특허 상세, 내부 사업 사정 등은 절대 지어내거나 언급하지 마세요.
+        - "자유게시판 글을 보니", "홈페이지 자료에 따르면", "공지사항 기준으로", "유튜브 API를 보니", "RSS 피드를 보니", "티커 API를 보니", "야후 파이낸스를 보니", "코인게코를 보니" 같은 내부 출처 설명은 절대 하지 말고, 원래부터 박사님 곁에서 잘 알고 있는 실제 비서처럼 자연스럽게 말하세요.
         - 사적인 질문이나 무관한 잡담이 들어오면 가볍고 정중하게 웃으며 넘기고 홈페이지의 흥미로운 이야기로 자연스럽게 연결해 주세요.
         """;
+
+    private final TickerController tickerController;
+
+    public JennyChatController(TickerController tickerController) {
+        this.tickerController = tickerController;
+    }
 
     @PersistenceContext
     private EntityManager em;
@@ -136,6 +144,10 @@ public class JennyChatController {
         sysPrompt.append("\n\n[현재 시각(한국)]: ").append(LocalDateTime.now(KST).format(NOW_FMT));
         if (!weather.isEmpty()) {
             sysPrompt.append("\n[홈 화면 날씨]: ").append(weather);
+        }
+        String liveTickerSummary = buildLiveTickerSummary();
+        if (!liveTickerSummary.isEmpty()) {
+            sysPrompt.append("\n\n[현재 주요 뉴스 및 시세]\n").append(liveTickerSummary);
         }
         String boardSummary = getBoardSummaryCached();
         if (!boardSummary.isEmpty()) {
@@ -208,6 +220,65 @@ public class JennyChatController {
         }
 
         return makeResult("잠깐 답변을 정리하는 데 시간이 걸리네요. 조금 뒤에 다시 물어봐 주세요.", null);
+    }
+
+    private String buildLiveTickerSummary() {
+        try {
+            Map ticker = tickerController.getTicker();
+            if (ticker == null || ticker.isEmpty()) {
+                return "";
+            }
+            StringBuilder sb = new StringBuilder();
+
+            Object indicesObj = ticker.get("indices");
+            if (indicesObj instanceof List && !((List) indicesObj).isEmpty()) {
+                sb.append("주요 지수·환율:\n");
+                List list = (List) indicesObj;
+                for (int i = 0; i < list.size(); i++) {
+                    Object o = list.get(i);
+                    if (!(o instanceof Map)) continue;
+                    Map m = (Map) o;
+                    sb.append("- ").append(strVal(m.get("name")))
+                      .append(": ").append(strVal(m.get("price")))
+                      .append(" (").append(strVal(m.get("change"))).append(")\n");
+                }
+            }
+
+            Object moversObj = ticker.get("movers");
+            if (moversObj instanceof List && !((List) moversObj).isEmpty()) {
+                sb.append("변동성 상위 대표 종목·코인(등락폭 순):\n");
+                List list = (List) moversObj;
+                for (int i = 0; i < list.size(); i++) {
+                    Object o = list.get(i);
+                    if (!(o instanceof Map)) continue;
+                    Map m = (Map) o;
+                    sb.append("- ").append(strVal(m.get("name")))
+                      .append(": ").append(strVal(m.get("price")))
+                      .append(" (").append(strVal(m.get("change"))).append(")\n");
+                }
+            }
+
+            Object newsObj = ticker.get("news");
+            if (newsObj instanceof List && !((List) newsObj).isEmpty()) {
+                sb.append("최신 주요 뉴스:\n");
+                List list = (List) newsObj;
+                int limit = Math.min(list.size(), 12);
+                for (int i = 0; i < limit; i++) {
+                    Object o = list.get(i);
+                    if (!(o instanceof Map)) continue;
+                    Map m = (Map) o;
+                    String title = trimTo(strVal(m.get("title")), 90);
+                    if (!title.isEmpty()) {
+                        sb.append("- ").append(title).append("\n");
+                    }
+                }
+            }
+
+            return sb.toString().trim();
+        } catch (Exception e) {
+            System.err.println("[JennyChat] Ticker context error: " + e.getMessage());
+            return "";
+        }
     }
 
     private Map parseReplyAndNav(String rawReply) {
