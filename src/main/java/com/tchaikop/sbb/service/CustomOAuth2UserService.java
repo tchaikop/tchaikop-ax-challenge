@@ -19,7 +19,14 @@ import java.util.Map;
 import java.util.UUID;
 
 @Service
+@SuppressWarnings({"rawtypes", "unchecked"})
 public class CustomOAuth2UserService extends DefaultOAuth2UserService {
+
+    private final TelegramNotifier telegramNotifier;
+
+    public CustomOAuth2UserService(TelegramNotifier telegramNotifier) {
+        this.telegramNotifier = telegramNotifier;
+    }
 
     @PersistenceContext
     private EntityManager em;
@@ -49,6 +56,7 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
             user.setUsername(buildUniqueUsername(email));
             user.setPassword("{oauth2}" + UUID.randomUUID());
             em.persist(user);
+            telegramNotifier.notifyNewUser(user.getUsername(), "Google 로그인 가입");
         }
 
         String adminEmail = System.getenv("ADMIN_EMAIL");
