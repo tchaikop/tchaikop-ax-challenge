@@ -115,12 +115,41 @@
             padding-left: 12px;
             border-left: 1px solid #334155;
             white-space: nowrap;
-            overflow-x: auto;
-            scrollbar-width: none;
+            min-width: 310px;
+            justify-content: flex-end;
+            overflow: hidden;
         }
 
-        .tk-markets::-webkit-scrollbar {
-            display: none;
+        .tk-slide {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            transition: opacity 0.28s ease, transform 0.28s ease;
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .tk-slide.is-fade {
+            opacity: 0;
+            transform: translateY(4px);
+        }
+
+        .tk-cat {
+            display: inline-flex;
+            align-items: center;
+            padding: 3px 6px;
+            border-radius: 4px;
+            background: #1e293b;
+            color: #cbd5e1;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.02em;
+            flex: 0 0 auto;
+        }
+
+        .tk-cat.is-mover {
+            background: #312e81;
+            color: #c7d2fe;
         }
 
         .tk-q {
@@ -139,11 +168,22 @@
         .tk-q-price {
             color: #f8fafc;
             font-weight: 700;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .tk-q-chg {
+            font-variant-numeric: tabular-nums;
+            font-weight: 700;
         }
 
         .tk-q-chg.up { color: #f87171; }
         .tk-q-chg.down { color: #60a5fa; }
         .tk-q-chg.flat { color: #94a3b8; }
+
+        .tk-q-div {
+            color: #334155;
+            font-size: 10px;
+        }
 
         @media (max-width: 900px) {
             .tk-inner {
@@ -160,11 +200,18 @@
             }
 
             .tk-markets {
-                height: 28px;
+                height: 30px;
+                min-width: 0;
                 padding: 0 12px;
                 border-left: none;
                 border-top: 1px solid #1e293b;
-                gap: 12px;
+                justify-content: flex-start;
+                overflow-x: auto;
+                scrollbar-width: none;
+            }
+
+            .tk-markets::-webkit-scrollbar {
+                display: none;
             }
 
             .tk-q {
@@ -187,7 +234,10 @@
                 </div>
             </div>
             <div id="tk-markets" class="tk-markets">
-                <span class="tk-q"><span class="tk-q-label">시세</span><span class="tk-q-price">불러오는 중...</span></span>
+                <span class="tk-slide">
+                    <span class="tk-cat">시세</span>
+                    <span class="tk-q"><span class="tk-q-price">불러오는 중...</span></span>
+                </span>
             </div>
         </div>
     </div>
@@ -383,10 +433,17 @@
             const track = document.getElementById("tk-news-track");
             const marketsEl = document.getElementById("tk-markets");
             let lastNewsSig = "";
+            let slides = [];
+            let slideIdx = 0;
+            let rotateTimer = null;
+            let isHovered = false;
+
+            marketsEl.addEventListener("mouseenter", function () { isHovered = true; });
+            marketsEl.addEventListener("mouseleave", function () { isHovered = false; });
 
             function renderNews(news) {
                 if (!Array.isArray(news) || news.length === 0) return;
-                const sig = news.map(n => n.title || "").join("|");
+                const sig = news.map(function (n) { return n.title || ""; }).join("|");
                 if (sig === lastNewsSig) return;
                 lastNewsSig = sig;
 
@@ -396,8 +453,9 @@
                     const a = document.createElement("a");
                     a.className = "tk-news-link";
                     a.textContent = item.title || "";
-                    if (item.url && (item.url.startsWith("http://") || item.url.startsWith("https://"))) {
-                        a.href = item.url;
+                    const href = item.link || item.url || "";
+                    if (href.startsWith("http://") || href.startsWith("https://")) {
+                        a.href = href;
                         a.target = "_blank";
                         a.rel = "noopener noreferrer";
                     } else {
@@ -416,32 +474,133 @@
                 track.appendChild(frag);
             }
 
-            function renderMarkets(markets) {
-                if (!Array.isArray(markets) || markets.length === 0) return;
-                const frag = document.createDocumentFragment();
-                markets.forEach(function (m) {
-                    const wrap = document.createElement("span");
-                    wrap.className = "tk-q";
+            function buildSlides(data) {
+                const nextSlides = [];
+                const indices = Array.isArray(data.indices) ? data.indices : [];
+                const movers = Array.isArray(data.movers) ? data.movers : [];
 
-                    const lbl = document.createElement("span");
-                    lbl.className = "tk-q-label";
-                    lbl.textContent = m.label || "";
+                const findByName = function (name) {
+                    return indices.find(function (x) { return (x.name || x.label) === name; });
+                };
 
-                    const pr = document.createElement("span");
-                    pr.className = "tk-q-price";
-                    pr.textContent = m.price || "";
+                const domestic = [findByName("코스피"), findByName("코스닥")].filter(Boolean);
+                if (domestic.length > 0) {
+                    nextSlides.push({ tag: "지수", isMover: false, items: domestic });
+                }
 
-                    const chg = document.createElement("span");
-                    chg.className = "tk-q-chg " + (m.dir || "flat");
-                    chg.textContent = m.change || "";
+                const global = [findByName("다우"), findByName("나스닥")].filter(Boolean);
+                if (global.length > 0) {
+                    nextSlides.push({ tag: "해외", isMover: false, items: global });
+                }
 
-                    wrap.appendChild(lbl);
-                    wrap.appendChild(pr);
-                    wrap.appendChild(chg);
-                    frag.appendChild(wrap);
-                });
-                marketsEl.innerHTML = "";
-                marketsEl.appendChild(frag);
+                const fx = [findByName("원/달러")].filter(Boolean);
+                if (fx.length > 0) {
+                    nextSlides.push({ tag: "환율", isMover: false, items: fx });
+                }
+
+                for (let i = 0; i < movers.length; i += 2) {
+                    nextSlides.push({
+                        tag: "변동성",
+                        isMover: true,
+                        items: movers.slice(i, i + 2)
+                    });
+                }
+
+                if (nextSlides.length === 0 && Array.isArray(data.quotes) && data.quotes.length > 0) {
+                    for (let i = 0; i < data.quotes.length; i += 2) {
+                        nextSlides.push({
+                            tag: "시세",
+                            isMover: false,
+                            items: data.quotes.slice(i, i + 2)
+                        });
+                    }
+                }
+                return nextSlides;
+            }
+
+            function createQuoteNode(m) {
+                const wrap = document.createElement("span");
+                wrap.className = "tk-q";
+
+                const lbl = document.createElement("span");
+                lbl.className = "tk-q-label";
+                lbl.textContent = m.name || m.label || "";
+
+                const pr = document.createElement("span");
+                pr.className = "tk-q-price";
+                pr.textContent = m.price || "";
+
+                const chg = document.createElement("span");
+                let dir = "flat";
+                if (typeof m.changePct === "number") {
+                    if (m.changePct > 0) dir = "up";
+                    else if (m.changePct < 0) dir = "down";
+                } else if (m.dir) {
+                    dir = m.dir;
+                } else if (m.up === true) {
+                    dir = "up";
+                } else if (m.up === false) {
+                    dir = "down";
+                }
+                chg.className = "tk-q-chg " + dir;
+                chg.textContent = m.change || "";
+
+                wrap.appendChild(lbl);
+                wrap.appendChild(pr);
+                wrap.appendChild(chg);
+                return wrap;
+            }
+
+            function renderCurrentSlide(animate) {
+                if (slides.length === 0) return;
+                const slide = slides[slideIdx % slides.length];
+
+                const draw = function () {
+                    const box = document.createElement("span");
+                    box.className = animate ? "tk-slide is-fade" : "tk-slide";
+
+                    const cat = document.createElement("span");
+                    cat.className = slide.isMover ? "tk-cat is-mover" : "tk-cat";
+                    cat.textContent = slide.tag;
+                    box.appendChild(cat);
+
+                    slide.items.forEach(function (item, idx) {
+                        box.appendChild(createQuoteNode(item));
+                        if (idx < slide.items.length - 1) {
+                            const div = document.createElement("span");
+                            div.className = "tk-q-div";
+                            div.textContent = "|";
+                            box.appendChild(div);
+                        }
+                    });
+
+                    marketsEl.innerHTML = "";
+                    marketsEl.appendChild(box);
+
+                    if (animate) {
+                        requestAnimationFrame(function () {
+                            requestAnimationFrame(function () {
+                                box.classList.remove("is-fade");
+                            });
+                        });
+                    }
+                };
+
+                if (animate && marketsEl.firstElementChild) {
+                    marketsEl.firstElementChild.classList.add("is-fade");
+                    setTimeout(draw, 220);
+                } else {
+                    draw();
+                }
+            }
+
+            function startRotation() {
+                if (rotateTimer) return;
+                rotateTimer = setInterval(function () {
+                    if (isHovered || slides.length <= 1) return;
+                    slideIdx = (slideIdx + 1) % slides.length;
+                    renderCurrentSlide(true);
+                }, 3500);
             }
 
             function loadTicker() {
@@ -450,7 +609,14 @@
                     .then(function (data) {
                         if (!data) return;
                         renderNews(data.news);
-                        renderMarkets(data.markets);
+                        const nextSlides = buildSlides(data);
+                        if (nextSlides.length > 0) {
+                            const isFirst = slides.length === 0;
+                            slides = nextSlides;
+                            if (slideIdx >= slides.length) slideIdx = 0;
+                            renderCurrentSlide(!isFirst);
+                            startRotation();
+                        }
                     })
                     .catch(function () {});
             }
