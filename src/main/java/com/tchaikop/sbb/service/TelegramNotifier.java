@@ -21,6 +21,7 @@ public class TelegramNotifier {
     private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
     private static final HttpClient HTTP = HttpClient.newBuilder()
+            .version(HttpClient.Version.HTTP_1_1)
             .connectTimeout(Duration.ofSeconds(5))
             .build();
 
@@ -77,8 +78,7 @@ public class TelegramNotifier {
             String url = "https://api.telegram.org/bot" + token.trim() + "/sendMessage";
             String body = "{"
                     + "\"chat_id\":" + jsonString(chatId.trim()) + ","
-                    + "\"text\":" + jsonString(text) + ","
-                    + "\"disable_web_page_preview\":true"
+                    + "\"text\":" + jsonString(text)
                     + "}";
 
             HttpRequest req = HttpRequest.newBuilder()
@@ -90,7 +90,9 @@ public class TelegramNotifier {
 
             HttpResponse<String> resp = HTTP.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             if (resp.statusCode() < 200 || resp.statusCode() >= 300) {
-                System.err.println("[TelegramNotifier] HTTP " + resp.statusCode());
+                System.err.println("[TelegramNotifier] HTTP " + resp.statusCode() + " body=" + resp.body());
+            } else {
+                System.out.println("[TelegramNotifier] Sent OK");
             }
         } catch (Exception e) {
             System.err.println("[TelegramNotifier] Error: " + e.getClass().getSimpleName());
