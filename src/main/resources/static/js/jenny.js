@@ -3,12 +3,13 @@
   const POSE_INTERVAL_MS = 4000;
   const YOUTUBE_URL = "https://www.youtube.com/@TchaikopJenny";
 
-  const POSES = [
-    "/img/jenny/pose1.gif",
-    "/img/jenny/pose2.gif",
-    "/img/jenny/pose3.gif",
-    "/img/jenny/pose4.gif"
+   const POSES = [
+    "https://cdn.jsdelivr.net/gh/tchaikop/tchaikop-ax-challenge@master/src/main/resources/static/img/jenny/pose1.gif",
+    "https://cdn.jsdelivr.net/gh/tchaikop/tchaikop-ax-challenge@master/src/main/resources/static/img/jenny/pose2.gif",
+    "https://cdn.jsdelivr.net/gh/tchaikop/tchaikop-ax-challenge@master/src/main/resources/static/img/jenny/pose3.gif",
+    "https://cdn.jsdelivr.net/gh/tchaikop/tchaikop-ax-challenge@master/src/main/resources/static/img/jenny/pose4.gif"
   ];
+
 
   const MENUS = [
     { key: "home", label: "홈", href: "/" },
