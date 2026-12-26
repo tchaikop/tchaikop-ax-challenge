@@ -18,6 +18,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.tchaikop.sbb.entity.Question;
 import com.tchaikop.sbb.entity.SiteUser;
 import com.tchaikop.sbb.service.QuestionService;
+import com.tchaikop.sbb.service.TelegramNotifier;
 import com.tchaikop.sbb.service.UserService;
 
 @Controller
@@ -28,6 +29,9 @@ public class QuestionController {
 
     @Autowired
     private UserService userService;
+
+    @Autowired
+    private TelegramNotifier telegramNotifier;
 
     private String normalizeBoard(String board) {
         return "notice".equalsIgnoreCase(board) ? "notice" : "free";
@@ -91,6 +95,8 @@ public class QuestionController {
         }
         SiteUser siteUser = this.userService.getUser(principal.getName());
         this.questionService.create(subject, content, siteUser, boardType);
+        String authorName = siteUser != null ? siteUser.getUsername() : principal.getName();
+        this.telegramNotifier.notifyNewPost(boardType, subject, authorName);
         return "redirect:/question/list?board=" + boardType;
     }
 
