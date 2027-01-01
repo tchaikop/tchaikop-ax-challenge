@@ -1,7 +1,7 @@
 /* Tchaikop.AX — 비서 제니 리셉션 위젯 v2.5 (전송/마이크 분리 + 엔터 전송 + 로그인 상태 전달) */
 (function () {
   const POSE_INTERVAL_MS = 4000;
-  const CHAT_TIMEOUT_MS = 18000;
+  const CHAT_TIMEOUT_MS = 30000;
   const YOUTUBE_URL = "https://www.youtube.com/@TchaikopJenny";
 
   const POSES = [
