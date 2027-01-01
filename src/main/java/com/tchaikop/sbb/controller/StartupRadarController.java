@@ -113,12 +113,15 @@ public class StartupRadarController {
                     .uri(URI.create(url))
                     .timeout(Duration.ofSeconds(12))
                     .header("Accept", "application/json")
+                    .header("User-Agent", "Mozilla/5.0")
                     .GET()
                     .build();
 
             HttpResponse<String> resp = HTTP.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             if (resp.statusCode() < 200 || resp.statusCode() >= 300) {
-                System.err.println("[StartupRadar] HTTP " + resp.statusCode());
+                String errBody = resp.body() == null ? "" : resp.body().replaceAll("\\s+", " ");
+                if (errBody.length() > 300) errBody = errBody.substring(0, 300);
+                System.err.println("[StartupRadar] HTTP " + resp.statusCode() + " | body: " + errBody);
                 return;
             }
 
