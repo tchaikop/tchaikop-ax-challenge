@@ -55,6 +55,7 @@
         }
 
         .rm-card.is-past {
+            background: #e8e8e8;
             background: #e2e8f0;
             border-color: #94a3b8;
             border-left: 6px solid #475569;
@@ -242,6 +243,11 @@
             transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
         }
 
+        .sr-row.is-top {
+            border-color: rgba(245, 158, 11, 0.65);
+            background: linear-gradient(90deg, rgba(255, 251, 235, 0.98) 0%, rgba(255, 255, 255, 0.96) 100%);
+        }
+
         .sr-row:hover {
             transform: translateY(-1px);
             border-color: rgba(0, 71, 255, 0.45);
@@ -251,7 +257,7 @@
         .sr-row-main {
             display: flex;
             align-items: center;
-            gap: 12px;
+            gap: 10px;
             min-width: 0;
             flex: 1 1 auto;
         }
@@ -274,6 +280,30 @@
         .sr-pill.is-urgent { background: #f97316; }
         .sr-pill.is-open { background: #2563eb; }
         .sr-pill.is-new { background: #475569; }
+
+        .sr-rec {
+            flex: 0 0 auto;
+            display: inline-flex;
+            align-items: center;
+            padding: 3px 8px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 800;
+            line-height: 1.1;
+            white-space: nowrap;
+        }
+
+        .sr-rec.is-top {
+            background: #fef3c7;
+            color: #b45309;
+            border: 1px solid #f59e0b;
+        }
+
+        .sr-rec.is-good {
+            background: #eff6ff;
+            color: #1d4ed8;
+            border: 1px solid #bfdbfe;
+        }
 
         .sr-row-title {
             font-size: 14.5px;
@@ -301,6 +331,48 @@
             font-size: 13.5px;
             font-weight: 600;
             text-align: center;
+        }
+
+        .sr-pager {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin-top: 14px;
+        }
+
+        .sr-pager[hidden] {
+            display: none;
+        }
+
+        .sr-page-btn {
+            padding: 6px 14px;
+            border-radius: 999px;
+            border: 1px solid rgba(0, 71, 255, 0.28);
+            background: rgba(255, 255, 255, 0.92);
+            color: #1e3a8a;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.15s ease, border-color 0.15s ease;
+        }
+
+        .sr-page-btn:hover:not(:disabled) {
+            background: #0047ff;
+            border-color: #0047ff;
+            color: #ffffff;
+        }
+
+        .sr-page-btn:disabled {
+            opacity: 0.4;
+            cursor: default;
+        }
+
+        .sr-page-info {
+            font-size: 13px;
+            font-weight: 700;
+            color: #1e3a8a;
+            font-variant-numeric: tabular-nums;
         }
 
         /* Dark Mode */
@@ -362,6 +434,23 @@
             background: rgba(15, 23, 42, 0.78);
             border-color: rgba(100, 116, 139, 0.35);
         }
+        body.dark-mode .sr-row.is-top,
+        [data-theme="dark"] .sr-row.is-top {
+            background: rgba(69, 26, 3, 0.38);
+            border-color: rgba(251, 191, 36, 0.65);
+        }
+        body.dark-mode .sr-rec.is-top,
+        [data-theme="dark"] .sr-rec.is-top {
+            background: rgba(180, 83, 9, 0.45);
+            color: #fde68a;
+            border-color: rgba(251, 191, 36, 0.7);
+        }
+        body.dark-mode .sr-rec.is-good,
+        [data-theme="dark"] .sr-rec.is-good {
+            background: rgba(30, 64, 175, 0.45);
+            color: #bfdbfe;
+            border-color: rgba(96, 165, 250, 0.55);
+        }
         body.dark-mode .sr-row-title,
         [data-theme="dark"] .sr-row-title {
             color: #f1f5f9;
@@ -374,6 +463,22 @@
         [data-theme="dark"] .sr-empty {
             background: rgba(15, 23, 42, 0.6);
             color: #cbd5e1;
+        }
+        body.dark-mode .sr-page-btn,
+        [data-theme="dark"] .sr-page-btn {
+            background: rgba(15, 23, 42, 0.75);
+            border-color: rgba(147, 197, 253, 0.4);
+            color: #dbeafe;
+        }
+        body.dark-mode .sr-page-btn:hover:not(:disabled),
+        [data-theme="dark"] .sr-page-btn:hover:not(:disabled) {
+            background: #3b82f6;
+            border-color: #3b82f6;
+            color: #ffffff;
+        }
+        body.dark-mode .sr-page-info,
+        [data-theme="dark"] .sr-page-info {
+            color: #dbeafe;
         }
 
         @media (max-width: 768px) {
@@ -399,16 +504,17 @@
             }
             .sr-row-main {
                 width: 100%;
-                align-items: flex-start;
-                gap: 9px;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 8px;
             }
             .sr-row-title {
                 white-space: normal;
                 line-height: 1.4;
                 font-size: 14px;
+                width: 100%;
             }
             .sr-row-meta {
-                padding-left: 63px;
                 font-size: 12px;
             }
         }
@@ -464,6 +570,11 @@
                     <div id="sr-rows" class="sr-rows">
                         <div class="sr-empty">실시간 창업·공모전 공고를 불러오는 중...</div>
                     </div>
+                    <nav id="sr-pager" class="sr-pager" aria-label="공고 페이지 이동" hidden>
+                        <button type="button" id="sr-prev" class="sr-page-btn">이전</button>
+                        <span id="sr-page-info" class="sr-page-info">1 / 1</span>
+                        <button type="button" id="sr-next" class="sr-page-btn">다음</button>
+                    </nav>
                 </div>
             </article>
 
@@ -483,7 +594,26 @@
     <script th:inline="none">
         (function () {
             const box = document.getElementById("sr-rows");
+            const pager = document.getElementById("sr-pager");
+            const prevBtn = document.getElementById("sr-prev");
+            const nextBtn = document.getElementById("sr-next");
+            const pageInfo = document.getElementById("sr-page-info");
             if (!box) return;
+
+            const PAGE_SIZE = 5;
+            let allItems = [];
+            let currentPage = 1;
+
+            // 추후 커스텀 이모지로 교체할 때 이 함수만 수정하면 됩니다.
+            function getRecommendBadge(level) {
+                if (level >= 3) {
+                    return { text: "★★★ 강력추천", cls: "is-top" };
+                }
+                if (level === 2) {
+                    return { text: "★★", cls: "is-good" };
+                }
+                return null;
+            }
 
             function renderMessage(text) {
                 box.innerHTML = "";
@@ -491,17 +621,29 @@
                 div.className = "sr-empty";
                 div.textContent = text;
                 box.appendChild(div);
+                if (pager) pager.hidden = true;
             }
 
-            function renderItems(items) {
-                if (!Array.isArray(items) || items.length === 0) {
+            function renderPage() {
+                if (!Array.isArray(allItems) || allItems.length === 0) {
                     renderMessage("현재 조건에 맞는 모집중 공고를 확인하고 있습니다.");
                     return;
                 }
+
+                const totalPages = Math.max(1, Math.ceil(allItems.length / PAGE_SIZE));
+                if (currentPage < 1) currentPage = 1;
+                if (currentPage > totalPages) currentPage = totalPages;
+
+                const start = (currentPage - 1) * PAGE_SIZE;
+                const slice = allItems.slice(start, start + PAGE_SIZE);
+
                 const frag = document.createDocumentFragment();
-                items.forEach(function (item) {
+                slice.forEach(function (item) {
+                    const level = Number(item.recommendLevel || 1);
+                    const rec = getRecommendBadge(level);
+
                     const a = document.createElement("a");
-                    a.className = "sr-row";
+                    a.className = "sr-row" + (level >= 3 ? " is-top" : "");
                     const href = item.url || "";
                     if (href.startsWith("http://") || href.startsWith("https://")) {
                         a.href = href;
@@ -520,12 +662,18 @@
                     const bType = item.badgeType || "open";
                     pill.className = "sr-pill is-" + (bType === "urgent" ? "urgent" : (bType === "new" ? "new" : "open"));
                     pill.textContent = item.badge || "모집중";
+                    main.appendChild(pill);
+
+                    if (rec) {
+                        const recSpan = document.createElement("span");
+                        recSpan.className = "sr-rec " + rec.cls;
+                        recSpan.textContent = rec.text;
+                        main.appendChild(recSpan);
+                    }
 
                     const title = document.createElement("span");
                     title.className = "sr-row-title";
                     title.textContent = item.title || "";
-
-                    main.appendChild(pill);
                     main.appendChild(title);
 
                     const meta = document.createElement("span");
@@ -538,8 +686,39 @@
                     a.appendChild(meta);
                     frag.appendChild(a);
                 });
+
                 box.innerHTML = "";
                 box.appendChild(frag);
+
+                if (pager && prevBtn && nextBtn && pageInfo) {
+                    if (totalPages <= 1) {
+                        pager.hidden = true;
+                    } else {
+                        pager.hidden = false;
+                        pageInfo.textContent = currentPage + " / " + totalPages;
+                        prevBtn.disabled = currentPage <= 1;
+                        nextBtn.disabled = currentPage >= totalPages;
+                    }
+                }
+            }
+
+            if (prevBtn) {
+                prevBtn.addEventListener("click", function () {
+                    if (currentPage > 1) {
+                        currentPage -= 1;
+                        renderPage();
+                    }
+                });
+            }
+
+            if (nextBtn) {
+                nextBtn.addEventListener("click", function () {
+                    const totalPages = Math.max(1, Math.ceil(allItems.length / PAGE_SIZE));
+                    if (currentPage < totalPages) {
+                        currentPage += 1;
+                        renderPage();
+                    }
+                });
             }
 
             fetch("/api/startup-radar")
@@ -549,7 +728,9 @@
                         renderMessage("잠시 후 다시 확인해 주세요.");
                         return;
                     }
-                    renderItems(data.items);
+                    allItems = Array.isArray(data.items) ? data.items : [];
+                    currentPage = 1;
+                    renderPage();
                 })
                 .catch(function () {
                     renderMessage("잠시 후 다시 확인해 주세요.");
