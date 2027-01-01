@@ -1,4 +1,4 @@
-/* Tchaikop.AX — 비서 제니 리셉션 위젯 v2.4 (호명 즉시 응답 + 말 끊기 + 화면/음성 동기화) */
+/* Tchaikop.AX — 비서 제니 리셉션 위젯 v2.5 (전송/마이크 분리 + 엔터 전송 + 로그인 상태 전달) */
 (function () {
   const POSE_INTERVAL_MS = 4000;
   const CHAT_TIMEOUT_MS = 18000;
@@ -130,6 +130,52 @@
         border-color: #0047ff;
         color: #0047ff;
       }
+      .jenny-chat-input-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .jenny-chat-input-row .jenny-chat-input {
+        flex: 1 1 auto;
+        min-width: 0;
+      }
+      .jenny-send-btn,
+      .jenny-chat-input-row .jenny-mic-btn {
+        flex: 0 0 36px;
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        border-radius: 8px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        font-size: 16px;
+        font-weight: 700;
+        line-height: 1;
+        transition: background 0.15s, border-color 0.15s, transform 0.1s;
+      }
+      .jenny-send-btn {
+        border: 1px solid #0047ff;
+        background: #0047ff;
+        color: #ffffff;
+      }
+      .jenny-send-btn:hover {
+        background: #0039cc;
+        border-color: #0039cc;
+      }
+      .jenny-send-btn:active {
+        transform: scale(0.95);
+      }
+      .jenny-chat-input-row .jenny-mic-btn {
+        border: 1px solid #cbd5e1;
+        background: #f1f5f9;
+        color: #1e293b;
+      }
+      .jenny-chat-input-row .jenny-mic-btn:hover {
+        background: #e2e8f0;
+        border-color: #94a3b8;
+      }
       .jenny-mic-btn.is-listening {
         background: #ef4444 !important;
         color: #ffffff !important;
@@ -155,6 +201,17 @@
         background: #1e3a8a;
         border-color: #60a5fa;
         color: #ffffff;
+      }
+      body.dark-mode .jenny-chat-input-row .jenny-mic-btn,
+      [data-theme="dark"] .jenny-chat-input-row .jenny-mic-btn {
+        background: #1e293b;
+        border-color: #475569;
+        color: #f1f5f9;
+      }
+      body.dark-mode .jenny-chat-input-row .jenny-mic-btn:hover,
+      [data-theme="dark"] .jenny-chat-input-row .jenny-mic-btn:hover {
+        background: #334155;
+        border-color: #64748b;
       }
       @media (max-width: 480px) {
         .jenny-chips {
@@ -481,7 +538,8 @@
       <div class="jenny-chips" id="jenny-chips"></div>
       <div class="jenny-chat-input-row">
         <input type="text" class="jenny-chat-input" id="jenny-chat-input" placeholder="무엇이든 물어보거나 이동 요청..." />
-        <button type="button" class="jenny-mic-btn" id="jenny-mic-btn">말하기</button>
+        <button type="button" class="jenny-send-btn" id="jenny-send-btn" title="전송" aria-label="전송">↑</button>
+        <button type="button" class="jenny-mic-btn" id="jenny-mic-btn" title="목소리로 대화하기" aria-label="목소리로 대화하기">🎤</button>
       </div>
     `;
 
@@ -657,6 +715,7 @@
       const weatherNow = captureWeather();
       const pageCtx = extractPageContext(page);
       const prevHistory = loadHistory();
+      const jennyCtx = window.JENNY_CONTEXT || {};
 
       const controller = new AbortController();
       activeAbort = controller;
@@ -675,7 +734,9 @@
             pageTitle: pageCtx.pageTitle,
             pageContent: pageCtx.pageContent,
             weather: weatherNow,
-            history: prevHistory
+            history: prevHistory,
+            isLogin: Boolean(jennyCtx.isLogin),
+            userRole: jennyCtx.userRole || ""
           })
         });
         if (myReqId !== activeReqId) return;
@@ -718,6 +779,7 @@
       log.scrollTop = log.scrollHeight;
     }
 
+    const sendBtn = chatPanel.querySelector("#jenny-send-btn");
     const micBtn = chatPanel.querySelector("#jenny-mic-btn");
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     let recognition = null;
@@ -726,7 +788,10 @@
     function stopListening() {
       isListening = false;
       micBtn.classList.remove("is-listening");
-      if (SR) micBtn.textContent = "말하기";
+      if (SR) {
+        micBtn.textContent = "🎤";
+        micBtn.title = "목소리로 대화하기";
+      }
       if (recognition) {
         try { recognition.stop(); } catch (_) {}
       }
@@ -772,13 +837,21 @@
     });
 
     const inputEl = chatPanel.querySelector("#jenny-chat-input");
+    function submitInput() {
+      const text = (inputEl.value || "").trim();
+      if (!text) return;
+      stopListening();
+      inputEl.value = "";
+      answerQuestion(text);
+    }
+
     inputEl.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        stopListening();
-        answerQuestion(inputEl.value);
-        inputEl.value = "";
+      if (e.key === "Enter" && !e.isComposing) {
+        e.preventDefault();
+        submitInput();
       }
     });
+    sendBtn.addEventListener("click", submitInput);
 
     if (SR) {
       micBtn.addEventListener("click", () => {
@@ -795,7 +868,8 @@
             recognition.onstart = () => {
               isListening = true;
               micBtn.classList.add("is-listening");
-              micBtn.textContent = "듣는 중";
+              micBtn.textContent = "■";
+              micBtn.title = "듣는 중 (클릭해서 중지)";
             };
             recognition.onresult = (evt) => {
               const text = evt.results && evt.results[0] && evt.results[0][0]
@@ -808,27 +882,26 @@
             recognition.onend = () => {
               isListening = false;
               micBtn.classList.remove("is-listening");
-              micBtn.textContent = "말하기";
+              micBtn.textContent = "🎤";
+              micBtn.title = "목소리로 대화하기";
             };
             recognition.onerror = () => {
               isListening = false;
               micBtn.classList.remove("is-listening");
-              micBtn.textContent = "말하기";
+              micBtn.textContent = "🎤";
+              micBtn.title = "목소리로 대화하기";
             };
           }
           recognition.start();
         } catch (_) {
           isListening = false;
           micBtn.classList.remove("is-listening");
-          micBtn.textContent = "말하기";
+          micBtn.textContent = "🎤";
+          micBtn.title = "목소리로 대화하기";
         }
       });
     } else {
-      micBtn.textContent = "전송";
-      micBtn.addEventListener("click", () => {
-        answerQuestion(inputEl.value);
-        inputEl.value = "";
-      });
+      micBtn.style.display = "none";
     }
 
     document.addEventListener("keydown", (e) => {
