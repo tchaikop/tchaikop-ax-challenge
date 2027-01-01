@@ -226,7 +226,7 @@ public class JennyChatController {
         String body = "{"
             + "\"system_instruction\":{\"parts\":[{\"text\":" + jsonString(sysPrompt.toString()) + "}]},"
             + "\"contents\":" + contents.toString() + ","
-            + "\"generationConfig\":{\"temperature\":0.7,\"maxOutputTokens\":600}"
+            + "\"generationConfig\":{\"temperature\":0.7,\"maxOutputTokens\":600,\"thinkingConfig\":{\"thinkingLevel\":\"low\"}}"
             + "}";
 
         for (String model : MODELS) {
