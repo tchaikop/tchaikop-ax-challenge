@@ -175,14 +175,14 @@
 
 #jenny-widget-root.stage-docked.dock-right {
   top: 50%;
-  right: 16px;
+  right: max(16px, calc(50% - 760px));
   left: auto;
   bottom: auto;
   transform: translateY(-50%);
 }
 #jenny-widget-root.stage-docked.dock-left {
   top: 50%;
-  left: 16px;
+  left: max(16px, calc(50% - 760px));
   right: auto;
   bottom: auto;
   transform: translateY(-50%);
