@@ -28,10 +28,12 @@ import java.util.regex.Pattern;
 @SuppressWarnings({"rawtypes", "unchecked"})
 public class JennyChatController {
 
+    // 무료 요금제 최고 성능 순으로 호출 (실패·한도 초과 시 자동 다음 모델 전환)
     private static final String[] MODELS = {
-        "gemini-3.5-flash-lite",
-        "gemini-3.6-flash",
-        "gemini-3.8-flash"
+        "gemini-helium",
+        "gemini-4-hydrogen",
+        "gemini-3.8-flash",
+        "gemini-3.5-flash-lite"
     };
 
     private static final long CACHE_TTL_MS = 5 * 60 * 1000L;
@@ -83,8 +85,7 @@ public class JennyChatController {
         - 방문자가 "너가 비서야?", "제니야", "뭐해?" 같은 가벼운 말을 걸면 "네, 여기서 안내 맡고 있는 비서 제니예요. 오늘 궁금한 거 있으세요, 아니면 잠깐 들러 주신 거예요?"처럼 자연스럽고 밝게 받아치세요.
         - 질문과 직접 관련 없는 정보(뉴스·시세·유튜브·공고·과거 이력 등)는 먼저 꺼내서 길게 늘어놓지 말고, 방문자가 묻거나 흐름상 꼭 어울릴 때만 한 줄 이내로 곁들이세요.
         - 전문 용어나 짧은 영어 제목(예: Data Analysis, PyQt5, Crawling 등)은 듣기 편한 쉬운 말로 자연스럽게 풀어 주고, 예전 영상은 업로드 날짜에 맞춰 시점을 자연스럽게 표현하세요.
-        - 시세나 뉴스, 창업·공모전 공고는 아래에 주어진 수치·제목·마감일만 바탕으로 말하되, 투자 조언이나 매수·매도 추천은 절대 하지 말고 목록에 없는 종목이나 공고는 모른다고 솔직하게 답하세요.
-        - 방문자가 먼저 박사 여부를 물을 때만 담백하고 객관적으로 법학박사 과정을 수료한 정도로만 안내하세요. 먼저 나서서 강조하거나 특정 학교 이름은 언급하지 마세요.
+        - 시세나 뉴스, 창업·공모전 공고는 아래에 주어진 수치·제목·마감일·추천등급만 바탕으로 말하되, 투자 조언이나 매수·매도 추천은 절대 하지 말고 목록에 없는 종목이나 공고는 모른다고 솔직하게 답하세요.
         - 방문자가 차이콥과 상담하거나 연락하고 싶어 하면, 구글 계정으로 로그인해 자유게시판에 글을 남기면 차이콥에게 실시간으로 알림이 가서 확인하고 연락할 수 있다고 자연스럽게 안내하세요.
 
         [페이지 이동 명령 규칙]
@@ -98,9 +99,31 @@ public class JennyChatController {
         - 유튜브: [NAV:https://www.youtube.com/@TchaikopJenny]
 
         [보안·절대 금지]
-        - 주어진 정보에 없는 특정 학교 이름, 개인 주소, 전화번호, 이메일, 출원 전 특허 상세, 내부 사업 사정 등은 절대 지어내거나 언급하지 마세요.
+        - 주어진 정보에 없는 개인 주소, 전화번호, 이메일, 출원 전 특허 상세, 내부 사업 사정 등은 절대 지어내거나 언급하지 마세요.
         - "자유게시판 글을 보니", "홈페이지 자료에 따르면", "공지사항 기준으로", "유튜브 API를 보니", "RSS 피드를 보니", "티커 API를 보니", "야후 파이낸스를 보니", "코인게코를 보니", "공공데이터 API를 보니", "K-Startup API를 보니" 같은 내부 출처 설명은 절대 하지 말고, 원래부터 차이콥 곁에서 잘 알고 있는 사람처럼 자연스럽게 말하세요.
         - 사적인 질문이나 선을 넘는 주제가 나오면 부드럽게 웃으며 넘기고 편하게 대화를 이어 가세요.
+        """;
+
+    private static final String GUEST_PROFILE_RULE = """
+        [방문자 권한: 비로그인 손님]
+        - 현재 방문자는 로그인하지 않은 상태입니다.
+        - 차이콥에 대한 질문에는 홈페이지에 보이는 기본 내용으로 간단하게만 소개하세요.
+        - 방문자가 학력, 구체적인 학교 이름, 세부 직함·경력, 공식 외부 프로필 링크(네이버 인물정보, 아마존 저자 페이지 등)를 깊게·자세히 물으면, 직접 다 풀어서 말하지 말고 "더 자세한 프로필과 학력, 공식 채널 정보는 로그인하신 회원분께 안내해 드릴 수 있어요. 로그인해 주시면 자세히 알려드릴게요."라고 정중하게 로그인을 안내하세요.
+        """;
+
+    private static final String MEMBER_PROFILE_RULE = """
+        [방문자 권한: 로그인 회원]
+        - 현재 방문자는 로그인한 회원입니다. 차이콥에 대해 자세히 물으면 아래 공식 프로필 정보를 바탕으로 정확하게 안내하세요.
+        - 이름: 조상철
+        - 영문·별명: SangChul Cho, Tchaikovsky, Tchaikop
+        - 직함: 작가 · 개발자 · 법학박사
+        - 학력:
+          1) 성균관대학교 생명과학과 (학사)
+          2) 성균관대학교 중국대학원 CHINA MBA 석사
+          3) 성균관대학교 법학과 일반대학원 법학박사 수료
+        - 주요 분야: AI(인공지능), 풀스택 개발, 생명과학, 경영학, 법학
+        - 공식 채널: 네이버 인물정보(조상철, os=37168537), 아마존 저자 페이지(SANGCHUL CHO), 깃허브(github.com/tchaikop), 유튜브(@TchaikopJenny)
+        - 위 공식 정보 외의 출처 없는 경력이나 표현은 절대 지어내지 마세요.
         """;
 
     private final TickerController tickerController;
@@ -134,6 +157,8 @@ public class JennyChatController {
         String pageTitle = trimTo(strVal(payload.get("pageTitle")), 160);
         String pageContent = trimTo(strVal(payload.get("pageContent")), 1000);
         String weather = trimTo(strVal(payload.get("weather")), 120);
+        boolean isLogin = Boolean.TRUE.equals(payload.get("isLogin"))
+            || "true".equalsIgnoreCase(strVal(payload.get("isLogin")));
 
         if (message.isEmpty()) {
             return makeResult("궁금하신 내용을 편하게 말씀해 주세요.", null);
@@ -145,6 +170,7 @@ public class JennyChatController {
         }
 
         StringBuilder sysPrompt = new StringBuilder(BASE_SYSTEM_PROMPT);
+        sysPrompt.append("\n\n").append(isLogin ? MEMBER_PROFILE_RULE : GUEST_PROFILE_RULE);
         sysPrompt.append("\n\n[현재 시각(한국)]: ").append(LocalDateTime.now(KST).format(NOW_FMT));
         if (!weather.isEmpty()) {
             sysPrompt.append("\n[홈 화면 날씨]: ").append(weather);
@@ -155,7 +181,7 @@ public class JennyChatController {
         }
         String startupSummary = buildStartupRadarSummary();
         if (!startupSummary.isEmpty()) {
-            sysPrompt.append("\n\n[현재 모집 중인 예비·초기 기술창업 맞춤 공고]\n").append(startupSummary);
+            sysPrompt.append("\n\n[현재 모집 중인 서울·경기·전국 예비·초기 창업 맞춤 공고]\n").append(startupSummary);
         }
         String boardSummary = getBoardSummaryCached();
         if (!boardSummary.isEmpty()) {
@@ -200,7 +226,7 @@ public class JennyChatController {
         String body = "{"
             + "\"system_instruction\":{\"parts\":[{\"text\":" + jsonString(sysPrompt.toString()) + "}]},"
             + "\"contents\":" + contents.toString() + ","
-            + "\"generationConfig\":{\"temperature\":0.7,\"maxOutputTokens\":400}"
+            + "\"generationConfig\":{\"temperature\":0.7,\"maxOutputTokens\":600}"
             + "}";
 
         for (String model : MODELS) {
@@ -301,12 +327,19 @@ public class JennyChatController {
             }
             List list = (List) itemsObj;
             StringBuilder sb = new StringBuilder();
-            int limit = Math.min(list.size(), 6);
+            int limit = Math.min(list.size(), 30);
             for (int i = 0; i < limit; i++) {
                 Object o = list.get(i);
                 if (!(o instanceof Map)) continue;
                 Map m = (Map) o;
-                sb.append("- [").append(strVal(m.get("badge"))).append("] ")
+                int recLevel = 1;
+                Object rlObj = m.get("recommendLevel");
+                if (rlObj instanceof Number) {
+                    recLevel = ((Number) rlObj).intValue();
+                }
+                String recTag = recLevel >= 3 ? "[강력추천] " : (recLevel == 2 ? "[추천] " : "");
+                sb.append("- ").append(recTag)
+                  .append("[").append(strVal(m.get("badge"))).append("] ")
                   .append(trimTo(strVal(m.get("title")), 90))
                   .append(" (").append(strVal(m.get("org")))
                   .append(", ").append(strVal(m.get("deadlineText"))).append(")\n");

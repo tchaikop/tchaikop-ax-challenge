@@ -34,6 +34,9 @@ public class Question {
     @Column(length = 20)
     private String boardType = "free"; // "notice" 또는 "free"
 
+    @Column(length = 16)
+    private String emoji = "📝";
+
     @OneToMany(mappedBy = "question", fetch = FetchType.EAGER, cascade = CascadeType.REMOVE)
     private List<Answer> answerList;
 

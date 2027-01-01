@@ -25,6 +25,9 @@ public class QuestionService {
     @Autowired
     private QuestionRepository questionRepository;
 
+    @Autowired
+    private PostEmojiService postEmojiService;
+
     public Page<Question> getList(int page) {
         List<Sort.Order> sorts = new ArrayList<>();
         sorts.add(Sort.Order.desc("createDate"));
@@ -58,7 +61,8 @@ public class QuestionService {
         q.setCreateDate(LocalDateTime.now());
         q.setAuthor(user);
         q.setBoardType("notice".equalsIgnoreCase(boardType) ? "notice" : "free");
-        this.questionRepository.save(q);
+        Question saved = this.questionRepository.save(q);
+        this.postEmojiService.assignEmojiAsync(saved.getId(), subject, content, q.getBoardType());
     }
 
     public void delete(Question question) {

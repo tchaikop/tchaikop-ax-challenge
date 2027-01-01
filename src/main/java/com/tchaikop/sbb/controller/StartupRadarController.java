@@ -35,7 +35,7 @@ public class StartupRadarController {
     private static final String API_BASE =
             "https://apis.data.go.kr/B552735/kisedKstartupService02/getAnnouncementInformation02";
     private static final ZoneId KST = ZoneId.of("Asia/Seoul");
-    private static final long CACHE_MS = 6L * 60L * 60L * 1000L;
+    private static final long CACHE_MS = 60L * 60L * 1000L; // 1시간 캐시
     private static final DateTimeFormatter YYYYMMDD = DateTimeFormatter.ofPattern("yyyyMMdd");
     private static final DateTimeFormatter SHORT_MD = DateTimeFormatter.ofPattern("MM/dd");
 
@@ -48,7 +48,9 @@ public class StartupRadarController {
     };
     private static final String[] EXCLUDE_TARGETS = {
             "청년 전용", "만 39세 이하", "만39세 이하", "대학생", "청소년",
-            "고등학생", "중학생", "재학생", "교원", "여성 전용", "시니어 전용"
+            "고등학생", "중학생", "재학생", "교원", "여성 전용", "시니어 전용",
+            "주관기관", "운영기관", "민간전문운영사", "운영사 모집", "액셀러레이터 모집",
+            "위탁기관", "수행기관", "전담기관", "평가위원 모집"
     };
     private static final String[] PRIORITY_KEYWORDS = {
             "예비창업", "초기창업", "모두의창업", "모두의 창업",
@@ -89,8 +91,9 @@ public class StartupRadarController {
         return res;
     }
 
-    @Scheduled(cron = "0 0 9 * * MON", zone = "Asia/Seoul")
-    public void scheduledWeeklyCheck() {
+    // 평일 하루 2회(오전 9시 30분, 오후 5시 30분) 새 공고 확인 후 텔레그램 즉시 알림
+    @Scheduled(cron = "0 30 9,17 * * MON-FRI", zone = "Asia/Seoul")
+    public void scheduledWeekdayCheck() {
         refresh(true);
     }
 
@@ -148,8 +151,9 @@ public class StartupRadarController {
                 }
             });
 
+            // 페이징과 알림 누락 방지를 위해 최대 30개까지 보관
             List top = new ArrayList();
-            int limit = Math.min(filtered.size(), 6);
+            int limit = Math.min(filtered.size(), 30);
             for (int i = 0; i < limit; i++) {
                 top.add(filtered.get(i));
             }
@@ -176,10 +180,11 @@ public class StartupRadarController {
             if (!newlyFound.isEmpty()) {
                 StringBuilder msg = new StringBuilder();
                 msg.append("[Tchaikop.AX 신규 창업·공모전]\n");
-                int notifyLimit = Math.min(newlyFound.size(), 5);
+                int notifyLimit = Math.min(newlyFound.size(), 10);
                 for (int i = 0; i < notifyLimit; i++) {
                     Map r = (Map) newlyFound.get(i);
-                    msg.append("- ").append(str(r.get("title")))
+                    String prefix = toInt(r.get("recommendLevel")) >= 3 ? "[강력추천] " : "";
+                    msg.append("- ").append(prefix).append(str(r.get("title")))
                        .append(" (").append(str(r.get("deadlineText"))).append(")\n");
                 }
                 msg.append("\n확인: https://tchaikop-ax-challenge.onrender.com/roadmap");
@@ -206,29 +211,21 @@ public class StartupRadarController {
 
         String combined = (title + " " + target + " " + category + " " + region).toLowerCase();
 
-        // 제외 대상 필터
+        // 제외 대상 및 주관기관·운영사 필터
         for (int i = 0; i < EXCLUDE_TARGETS.length; i++) {
             if (combined.contains(EXCLUDE_TARGETS[i].toLowerCase())) {
                 return null;
             }
         }
 
-        // 지역 필터 (명시된 경우 수도권/전국 우선, 타지역 전용 제외)
-        if (!region.isEmpty()) {
-            boolean hasAllowedRegion = false;
-            for (int i = 0; i < INCLUDE_REGIONS.length; i++) {
-                if (region.contains(INCLUDE_REGIONS[i])) {
-                    hasAllowedRegion = true;
-                    break;
-                }
-            }
-            if (!hasAllowedRegion) {
-                for (int i = 0; i < EXCLUDE_REGIONS.length; i++) {
-                    if (region.contains(EXCLUDE_REGIONS[i])) {
-                        return null;
-                    }
-                }
-            }
+        // 제목에 타지역명이 명시된 경우 제외 (제목에 서울/경기/수도권/고양/전국이 함께 있으면 유지)
+        if (!containsAny(title, INCLUDE_REGIONS) && containsAny(title, EXCLUDE_REGIONS)) {
+            return null;
+        }
+
+        // API 지역 항목 기준 타지역 전용 제외
+        if (!region.isEmpty() && !containsAny(region, INCLUDE_REGIONS) && containsAny(region, EXCLUDE_REGIONS)) {
+            return null;
         }
 
         // 마감일 계산
@@ -254,16 +251,28 @@ public class StartupRadarController {
             }
         }
 
-        // 우선순위 점수 계산 (예비·초기·기술창업·AI·바이오 가산점)
+        // 우선순위 점수 계산 (예비·초기창업·모두의창업·AI·바이오·공모전 가산점)
         int score = 0;
         for (int i = 0; i < PRIORITY_KEYWORDS.length; i++) {
             if (combined.contains(PRIORITY_KEYWORDS[i])) {
                 score += 2;
             }
         }
+        if (title.contains("예비창업") || title.contains("초기창업") || title.contains("모두의창업") || title.contains("모두의 창업")) {
+            score += 4;
+        }
         if (target.contains("예비") || target.contains("3년 이내") || target.contains("초기")) {
             score += 3;
         }
+
+        // 추천 등급 (3: 강력추천, 2: 추천, 1: 일반) - 추후 이모지 연동용
+        int recommendLevel = 1;
+        if (score >= 8) {
+            recommendLevel = 3;
+        } else if (score >= 4) {
+            recommendLevel = 2;
+        }
+
         if (link.isEmpty() || (!link.startsWith("http://") && !link.startsWith("https://"))) {
             link = "https://www.k-startup.go.kr/";
         }
@@ -278,7 +287,18 @@ public class StartupRadarController {
         out.put("badgeType", badgeType);
         out.put("url", link);
         out.put("score", score);
+        out.put("recommendLevel", recommendLevel);
         return out;
+    }
+
+    private boolean containsAny(String text, String[] keywords) {
+        if (text == null || text.isEmpty()) return false;
+        for (int i = 0; i < keywords.length; i++) {
+            if (text.contains(keywords[i])) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private List parseAnnouncements(String json) {
