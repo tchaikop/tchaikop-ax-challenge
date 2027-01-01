@@ -4,8 +4,42 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>발자취 | Tchaikop의 AX 도전기</title>
+    <meta name="description" content="조상철(SangChul Cho, 차이콥)의 학력·저술·개발 발자취 기록. 생명과학, 중국 MBA, 법학, 전자책 출간, 소프트웨어 개발과 바이오메디컬 연구 도전기.">
     <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon-sun.svg}">
     <link rel="stylesheet" th:href="@{/css/style.css}">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "Person",
+        "name": "조상철",
+        "alternateName": ["SangChul Cho", "Sang Chul Cho", "차이콥", "tchaikob"],
+        "url": "https://tchaikop-ax-challenge.onrender.com/footprint",
+        "description": "성균관대학교 생명과학과 및 법학대학원, China MBA 배경을 바탕으로 전자책 출간과 소프트웨어 개발을 이어가는 조상철(차이콥)의 기록 페이지.",
+        "alumniOf": [
+            {
+                "@type": "CollegeOrUniversity",
+                "name": "성균관대학교 생명과학과"
+            },
+            {
+                "@type": "CollegeOrUniversity",
+                "name": "성균관대학교 법학대학원"
+            }
+        ],
+        "knowsAbout": [
+            "Life Sciences",
+            "Law",
+            "China MBA",
+            "Software Development",
+            "Artificial Intelligence",
+            "Writing"
+        ],
+        "sameAs": [
+            "https://search.naver.com/search.naver?where=nexearch&sm=tab_etc&mra=bjky&pkid=1&os=37168537&qvt=0&query=%EC%A1%B0%EC%83%81%EC%B2%A0",
+            "https://www.amazon.com/stores/SANGCHUL-CHO/author/B0FF2XH66T",
+            "https://github.com/tchaikop"
+        ]
+    }
+    </script>
     <style>
         .fp-wrap {
             max-width: 1080px;
@@ -195,6 +229,78 @@
             margin: 0;
         }
 
+        /* 기록 보기 (접기·펼치기 서랍) */
+        .fp-record {
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 1px solid rgba(15, 23, 42, 0.14);
+        }
+
+        .fp-record summary {
+            list-style: none;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            font-weight: 700;
+            color: #334155;
+            user-select: none;
+        }
+
+        .fp-record summary::-webkit-details-marker {
+            display: none;
+        }
+
+        .fp-record summary::after {
+            content: "▾";
+            font-size: 12px;
+            transition: transform 0.2s ease;
+        }
+
+        .fp-record[open] summary::after {
+            transform: rotate(180deg);
+        }
+
+        .fp-record-body {
+            margin-top: 10px;
+            font-size: 14px;
+            line-height: 1.65;
+            color: #1e293b;
+        }
+
+        .fp-record-body ul {
+            margin: 0;
+            padding-left: 18px;
+        }
+
+        .fp-record-body li + li {
+            margin-top: 4px;
+        }
+
+        .fp-record-links {
+            margin-top: 10px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px 14px;
+            font-size: 13px;
+        }
+
+        .fp-record-links a {
+            color: #0047ff;
+            font-weight: 600;
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+
+        .fp-record-photos img {
+            width: 100%;
+            height: auto;
+            display: block;
+            border-radius: 10px;
+            margin-top: 10px;
+        }
+
         .fp-item.is-reverse .fp-media { order: 2; }
         .fp-item.is-reverse .fp-card { order: 1; }
 
@@ -258,6 +364,22 @@
         [data-theme="dark"] .fp-title {
             color: #f8fafc;
         }
+        body.dark-mode .fp-record,
+        [data-theme="dark"] .fp-record {
+            border-top-color: rgba(248, 250, 252, 0.18);
+        }
+        body.dark-mode .fp-record summary,
+        [data-theme="dark"] .fp-record summary {
+            color: #cbd5e1;
+        }
+        body.dark-mode .fp-record-body,
+        [data-theme="dark"] .fp-record-body {
+            color: #e2e8f0;
+        }
+        body.dark-mode .fp-record-links a,
+        [data-theme="dark"] .fp-record-links a {
+            color: #93c5fd;
+        }
 
         @media (max-width: 768px) {
             .fp-wrap { padding: 36px 16px 72px; }
@@ -300,36 +422,76 @@
                 <div class="fp-card">
                     <span class="fp-badge">걸어온 길</span>
                     <h2 class="fp-title">생명과학 전공</h2>
+                    <details class="fp-record">
+                        <summary>기록 보기</summary>
+                        <div class="fp-record-body">
+                            <ul>
+                                <li>성균관대학교 생명과학과 졸업</li>
+                            </ul>
+                            <!-- 사진 추가 시 GitHub 업로드 후 jsDelivr CDN 주소로 연결
+                            <div class="fp-record-photos">
+                                <img src="https://cdn.jsdelivr.net/gh/tchaikop/tchaikop-ax-challenge@master/src/main/resources/static/img/footprint/archive/..." alt="생명과학 전공 기록" loading="lazy">
+                            </div>
+                            -->
+                        </div>
+                    </details>
                 </div>
             </article>
 
             <article class="fp-item is-past is-reverse">
                 <div class="fp-media">
-                    <img src="https://cdn.jsdelivr.net/gh/tchaikop/tchaikop-ax-challenge@master/src/main/resources/static/img/footprint/step2-building.gif" alt="한때는 건물주">
+                    <img src="https://cdn.jsdelivr.net/gh/tchaikop/tchaikop-ax-challenge@master/src/main/resources/static/img/footprint/step2-building.gif" alt="한때는 건물주" loading="lazy">
                 </div>
                 <div class="fp-card">
                     <span class="fp-badge">걸어온 길</span>
                     <h2 class="fp-title">한때는 건물주</h2>
+                    <details class="fp-record">
+                        <summary>기록 보기</summary>
+                        <div class="fp-record-body">
+                            <ul>
+                                <li>부동산 운영 및 자산 관리 경험</li>
+                            </ul>
+                            <!-- 사진 추가 자리 (GitHub + jsDelivr CDN, loading="lazy") -->
+                        </div>
+                    </details>
                 </div>
             </article>
 
             <article class="fp-item is-past">
                 <div class="fp-media">
-                    <img src="https://cdn.jsdelivr.net/gh/tchaikop/tchaikop-ax-challenge@master/src/main/resources/static/img/footprint/step3-mba.gif" alt="China MBA">
+                    <img src="https://cdn.jsdelivr.net/gh/tchaikop/tchaikop-ax-challenge@master/src/main/resources/static/img/footprint/step3-mba.gif" alt="China MBA" loading="lazy">
                 </div>
                 <div class="fp-card">
                     <span class="fp-badge">걸어온 길</span>
                     <h2 class="fp-title">China MBA</h2>
+                    <details class="fp-record">
+                        <summary>기록 보기</summary>
+                        <div class="fp-record-body">
+                            <ul>
+                                <li>중국 경영학 석사(MBA) 과정 수학</li>
+                            </ul>
+                            <!-- 사진 추가 자리 (GitHub + jsDelivr CDN, loading="lazy") -->
+                        </div>
+                    </details>
                 </div>
             </article>
 
             <article class="fp-item is-past is-reverse">
                 <div class="fp-media">
-                    <img src="https://cdn.jsdelivr.net/gh/tchaikop/tchaikop-ax-challenge@master/src/main/resources/static/img/footprint/step4-law.gif" alt="법학">
+                    <img src="https://cdn.jsdelivr.net/gh/tchaikop/tchaikop-ax-challenge@master/src/main/resources/static/img/footprint/step4-law.gif" alt="법학" loading="lazy">
                 </div>
                 <div class="fp-card">
                     <span class="fp-badge">걸어온 길</span>
                     <h2 class="fp-title">법학</h2>
+                    <details class="fp-record">
+                        <summary>기록 보기</summary>
+                        <div class="fp-record-body">
+                            <ul>
+                                <li>성균관대학교 법학대학원 박사 과정 수료</li>
+                            </ul>
+                            <!-- 사진 추가 자리 (GitHub + jsDelivr CDN, loading="lazy") -->
+                        </div>
+                    </details>
                 </div>
             </article>
 
@@ -339,11 +501,26 @@
 
             <article class="fp-item is-present">
                 <div class="fp-media">
-                    <img src="https://cdn.jsdelivr.net/gh/tchaikop/tchaikop-ax-challenge@master/src/main/resources/static/img/footprint/step5-dev.gif" alt="개발자로 변신 중... 현재 진행형">
+                    <img src="https://cdn.jsdelivr.net/gh/tchaikop/tchaikop-ax-challenge@master/src/main/resources/static/img/footprint/step5-dev.gif" alt="개발자로 변신 중... 현재 진행형" loading="lazy">
                 </div>
                 <div class="fp-card">
                     <span class="fp-badge">걷는 중</span>
                     <h2 class="fp-title">개발자로 변신 중... 현재 진행형</h2>
+                    <details class="fp-record">
+                        <summary>기록 보기</summary>
+                        <div class="fp-record-body">
+                            <ul>
+                                <li>풀스택 개발 학습 및 개인 서비스(Tchaikop-Log) 직접 구축·운영</li>
+                                <li>AI 전환기 전자책 다수 집필·출간 (아마존 킨들 스토어, 교보문고, 네이버 인물정보 등재)</li>
+                                <li>바이오메디컬 융합 연구 및 특허 설계 준비</li>
+                            </ul>
+                            <div class="fp-record-links">
+                                <a href="https://search.naver.com/search.naver?where=nexearch&sm=tab_etc&mra=bjky&pkid=1&os=37168537&qvt=0&query=%EC%A1%B0%EC%83%81%EC%B2%A0" target="_blank" rel="noopener">네이버 인물정보</a>
+                                <a href="https://www.amazon.com/stores/SANGCHUL-CHO/author/B0FF2XH66T" target="_blank" rel="noopener">아마존 작가 페이지</a>
+                            </div>
+                            <!-- 사진 추가 자리 (GitHub + jsDelivr CDN, loading="lazy") -->
+                        </div>
+                    </details>
                 </div>
             </article>
 
@@ -353,7 +530,7 @@
 
             <article class="fp-item is-future is-reverse">
                 <div class="fp-media">
-                    <img src="https://cdn.jsdelivr.net/gh/tchaikop/tchaikop-ax-challenge@master/src/main/resources/static/img/footprint/step6-chef.gif" alt="요리사도 해보고 싶어...">
+                    <img src="https://cdn.jsdelivr.net/gh/tchaikop/tchaikop-ax-challenge@master/src/main/resources/static/img/footprint/step6-chef.gif" alt="요리사도 해보고 싶어..." loading="lazy">
                 </div>
                 <div class="fp-card">
                     <span class="fp-badge">걸어갈 길</span>
@@ -363,7 +540,7 @@
 
             <article class="fp-item is-future">
                 <div class="fp-media">
-                    <img src="https://cdn.jsdelivr.net/gh/tchaikop/tchaikop-ax-challenge@master/src/main/resources/static/img/footprint/step7-farmer.gif" alt="기후 재앙 시대에 더 나이들면 과학영농도 해보고 싶어">
+                    <img src="https://cdn.jsdelivr.net/gh/tchaikop/tchaikop-ax-challenge@master/src/main/resources/static/img/footprint/step7-farmer.gif" alt="기후 재앙 시대에 더 나이들면 과학영농도 해보고 싶어" loading="lazy">
                 </div>
                 <div class="fp-card">
                     <span class="fp-badge">걸어갈 길</span>
