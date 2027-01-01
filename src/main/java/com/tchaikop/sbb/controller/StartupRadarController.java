@@ -33,7 +33,7 @@ import java.util.Set;
 public class StartupRadarController {
 
     private static final String API_BASE =
-            "https://apis.data.go.kr/B552735/kisedKstartupService01/getAnnouncementInformation01";
+            "https://apis.data.go.kr/B552735/kisedKstartupService02/getAnnouncementInformation02";
     private static final ZoneId KST = ZoneId.of("Asia/Seoul");
     private static final long CACHE_MS = 6L * 60L * 60L * 1000L;
     private static final DateTimeFormatter YYYYMMDD = DateTimeFormatter.ofPattern("yyyyMMdd");
