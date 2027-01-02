@@ -51,7 +51,7 @@
                             <td class="td-num" th:text="${paging.totalElements - (paging.number * paging.size) - loop.index}">1</td>
                             <td class="td-subject">
                                 <a th:href="@{|/question/detail/${question.id}|}">
-                                    <span th:text="${question.emoji != null and !#strings.isEmpty(question.emoji) ? question.emoji : '📝'}" style="margin-right: 6px;">📝</span><span th:text="${question.subject}">글 제목</span>
+                                    <span th:if="${question.emoji != null and !#strings.isEmpty(question.emoji) and question.emoji != '📝'}" th:text="${question.emoji}" style="margin-right: 6px;"></span><span th:text="${question.subject}">글 제목</span>
                                 </a>
                                 <span class="reply-badge"
                                       th:if="${question.answerList != null and #lists.size(question.answerList) > 0}"

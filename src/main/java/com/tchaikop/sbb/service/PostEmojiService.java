@@ -6,7 +6,6 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.regex.Matcher;
@@ -21,22 +20,12 @@ import com.tchaikop.sbb.repository.QuestionRepository;
 @Service
 public class PostEmojiService {
 
-    private static final String DEFAULT_EMOJI = "📝";
-
     private static final String[] MODELS = {
-        "gemini-helium",
-        "gemini-4-hydrogen",
         "gemini-3.8-flash",
-        "gemini-3.5-flash-lite"
+        "gemini-3.5-flash-lite",
+        "gemini-4-hydrogen",
+        "gemini-helium"
     };
-
-    private static final List<String> ALLOWED_EMOJIS = List.of(
-        "😊", "🎉", "🔥", "👏", "✨",
-        "🙏", "❤️", "💡",
-        "📢", "📌", "📝", "📚",
-        "❓", "🤔", "😮",
-        "😢", "⚠️", "🛠️"
-    );
 
     private static final Pattern TEXT_PATTERN = Pattern.compile("\"text\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\"");
 
@@ -51,7 +40,7 @@ public class PostEmojiService {
         if (questionId == null) return;
 
         CompletableFuture.runAsync(() -> {
-            String emoji = classifyEmoji(subject, content, boardType);
+            String emoji = classifyEmoji(subject, content);
             try {
                 Optional<Question> op = questionRepository.findById(questionId);
                 if (op.isPresent()) {
@@ -65,28 +54,26 @@ public class PostEmojiService {
         });
     }
 
-    private String classifyEmoji(String subject, String content, String boardType) {
+    private String classifyEmoji(String subject, String content) {
         String apiKey = System.getenv("GEMINI_API_KEY");
         if (apiKey == null || apiKey.isBlank()) {
-            return DEFAULT_EMOJI;
+            return null;
         }
 
         String safeSubject = trimText(subject, 120);
         String safeContent = trimText(content, 800);
-        String boardLabel = "notice".equalsIgnoreCase(boardType) ? "공지사항" : "자유게시판";
 
         String prompt =
-            "당신은 게시글 감성·성격 분류기입니다.\n"
-            + "아래 게시판 글의 제목과 내용을 읽고, 분위기나 목적에 가장 잘 어울리는 이모지 딱 1개만 출력하세요.\n"
-            + "설명, 따옴표, 마침표, 다른 글자는 절대 출력하지 마세요.\n"
-            + "반드시 다음 허용 목록 중에서만 고르세요: " + String.join(" ", ALLOWED_EMOJIS) + "\n\n"
-            + "게시판: " + boardLabel + "\n"
+            "아래 게시글의 제목과 본문 전체의 분위기·감성·주제를 읽고 판단하세요.\n"
+            + "이모지 하나를 붙이는 것이 정말 자연스럽고 어울린다고 판단될 때만 가장 잘 맞는 이모지 딱 1개만 출력하세요.\n"
+            + "평범하거나 중립적인 글, 단순 기록, 애매한 글이라면 억지로 붙이지 말고 반드시 NONE 이라고만 출력하세요.\n"
+            + "설명, 따옴표, 마침표, 다른 글자는 절대 출력하지 마세요.\n\n"
             + "제목: " + safeSubject + "\n"
-            + "내용: " + safeContent;
+            + "본문: " + safeContent;
 
         String bodyJson =
             "{\"contents\":[{\"parts\":[{\"text\":\"" + escapeJson(prompt) + "\"}]}],"
-            + "\"generationConfig\":{\"temperature\":0.1,\"maxOutputTokens\":16}}";
+            + "\"generationConfig\":{\"temperature\":0.2,\"maxOutputTokens\":24,\"thinkingConfig\":{\"thinkingLevel\":\"low\"}}}";
 
         for (String model : MODELS) {
             try {
@@ -95,16 +82,24 @@ public class PostEmojiService {
 
                 HttpRequest req = HttpRequest.newBuilder()
                     .uri(URI.create(url))
-                    .timeout(Duration.ofSeconds(12))
+                    .timeout(Duration.ofSeconds(10))
                     .header("Content-Type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(bodyJson, StandardCharsets.UTF_8))
                     .build();
 
                 HttpResponse<String> res = httpClient.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
                 if (res.statusCode() >= 200 && res.statusCode() < 300) {
-                    String picked = extractAllowedEmoji(res.body());
-                    if (picked != null) {
-                        return picked;
+                    String rawText = extractRawText(res.body());
+                    if (rawText != null) {
+                        String trimmed = rawText.trim();
+                        if (trimmed.isEmpty() || "NONE".equalsIgnoreCase(trimmed)) {
+                            return null;
+                        }
+                        String emoji = extractFirstEmoji(trimmed);
+                        if (emoji != null) {
+                            return emoji;
+                        }
+                        return null;
                     }
                 } else {
                     System.err.println("[PostEmojiService] " + model + " HTTP " + res.statusCode());
@@ -114,20 +109,71 @@ public class PostEmojiService {
             }
         }
 
-        return DEFAULT_EMOJI;
+        return null;
     }
 
-    private String extractAllowedEmoji(String responseJson) {
+    private String extractRawText(String responseJson) {
         if (responseJson == null || responseJson.isBlank()) return null;
         Matcher m = TEXT_PATTERN.matcher(responseJson);
         if (!m.find()) return null;
-        String text = unescapeJson(m.group(1)).trim();
-        for (String emoji : ALLOWED_EMOJIS) {
-            if (text.contains(emoji)) {
-                return emoji;
+        return unescapeJson(m.group(1));
+    }
+
+    private String extractFirstEmoji(String text) {
+        if (text == null || text.isEmpty()) return null;
+        int len = text.length();
+        for (int i = 0; i < len; ) {
+            int cp = text.codePointAt(i);
+            int charCount = Character.charCount(cp);
+            if (isEmojiCodePoint(cp)) {
+                StringBuilder sb = new StringBuilder();
+                sb.appendCodePoint(cp);
+                int idx = i + charCount;
+                while (idx < len) {
+                    int nextCp = text.codePointAt(idx);
+                    int nextCount = Character.charCount(nextCp);
+                    if (nextCp == 0xFE0F || nextCp == 0x200D || (nextCp >= 0x1F3FB && nextCp <= 0x1F3FF)) {
+                        if (sb.length() + nextCount > 16) break;
+                        sb.appendCodePoint(nextCp);
+                        idx += nextCount;
+                        if (nextCp == 0x200D && idx < len) {
+                            int zwjNext = text.codePointAt(idx);
+                            int zwjCount = Character.charCount(zwjNext);
+                            if (sb.length() + zwjCount <= 16) {
+                                sb.appendCodePoint(zwjNext);
+                                idx += zwjCount;
+                            }
+                        }
+                    } else {
+                        break;
+                    }
+                }
+                return sb.length() <= 16 ? sb.toString() : null;
             }
+            i += charCount;
         }
         return null;
+    }
+
+    private boolean isEmojiCodePoint(int cp) {
+        return cp >= 0x1F000
+            || (cp >= 0x2600 && cp <= 0x27BF)
+            || cp == 0x2B50
+            || cp == 0x2B55
+            || cp == 0x203C
+            || cp == 0x2049
+            || cp == 0x231A
+            || cp == 0x231B
+            || cp == 0x23E9
+            || cp == 0x23EA
+            || cp == 0x23F0
+            || cp == 0x23F3
+            || cp == 0x25FD
+            || cp == 0x25FE
+            || cp == 0x3030
+            || cp == 0x303D
+            || cp == 0x3297
+            || cp == 0x3299;
     }
 
     private String trimText(String s, int maxLen) {
