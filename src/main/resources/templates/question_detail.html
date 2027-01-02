@@ -30,7 +30,7 @@
                         </span>
                     </div>
                     <h1 class="detail-title">
-                        <span th:text="${question.emoji != null and !#strings.isEmpty(question.emoji) ? question.emoji : '📝'}" style="margin-right: 8px;">📝</span><span th:text="${question.subject}">게시글 제목</span>
+                        <span th:if="${question.emoji != null and !#strings.isEmpty(question.emoji) and question.emoji != '📝'}" th:text="${question.emoji}" style="margin-right: 8px;"></span><span th:text="${question.subject}">게시글 제목</span>
                     </h1>
                     <div class="detail-content" th:text="${question.content}">게시글 본문 내용</div>
 
