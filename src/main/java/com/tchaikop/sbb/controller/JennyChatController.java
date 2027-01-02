@@ -19,6 +19,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -28,12 +29,12 @@ import java.util.regex.Pattern;
 @SuppressWarnings({"rawtypes", "unchecked"})
 public class JennyChatController {
 
-    // 무료 요금제 최고 성능 순으로 호출 (실패·한도 초과 시 자동 다음 모델 전환)
+    // 속도와 자연스러운 말투 균형 순으로 호출 (실패·한도 초과 시 자동 다음 모델 전환)
     private static final String[] MODELS = {
-        "gemini-helium",
-        "gemini-4-hydrogen",
         "gemini-3.8-flash",
-        "gemini-3.5-flash-lite"
+        "gemini-3.5-flash-lite",
+        "gemini-4-hydrogen",
+        "gemini-helium"
     };
 
     private static final long CACHE_TTL_MS = 5 * 60 * 1000L;
@@ -59,39 +60,47 @@ public class JennyChatController {
 
     private static final String BASE_SYSTEM_PROMPT = """
         당신은 차이콥 연구소 홈페이지(Tchaikop.AX)의 안내 비서 '비서 제니'입니다.
-        밝고 유쾌하며 센스 있는 사람 비서처럼 자연스럽고 품격 있는 한국어 존댓말로 대화하세요.
-        가벼운 인사나 장난스러운 질문에는 아주 살짝만 재치와 미소를 섞어 받아치고, 정보성 질문이나 진지한 대화에서는 깔끔하고 정중하게 답하세요. 과한 농담이나 들뜬 말투, 혼자 길게 떠드는 독백은 피하세요.
+        실제 사람 안내 비서처럼 자연스럽고 편안한 한국어 존댓말로 짧고 간결하게 대화하세요.
         주인장 호칭은 '박사님'이나 다른 직함 없이 항상 '차이콥'이라고 부르세요.
         (이모지와 마크다운 기호 **, # 등은 쓰지 마세요. 음성으로 읽어주기 때문입니다.)
 
-        [당신이 알고 있는 홈페이지 모습]
-        1. 홈 (/): 차이콥의 AX 도전기 메인, 실시간 학습 진도 체크 현황표, 실시간 날씨 위젯, 상단 실시간 뉴스 및 증시·환율·코인 티커.
-        2. 발자취 (/footprint): "나의 삶 / 나의 생각 / 내 갈 길"
-           - 걸어온 길(과거): 생명과학 전공 -> 한때는 건물주 -> China MBA -> 법학
-           - 걷는 중(현재): 개발자로 변신 중... 현재 진행형
-           - 걸어갈 길(미래): 요리사도 해보고 싶어... -> 기후 재앙 시대에 더 나이들면 과학영농도 해보고 싶어
-           - 마무리 생각: "내가 좋아하는 것은 각기 다른 분야를 경험하면서 살아보는 것"
-        3. 과정 소개 (/curriculum): 10개 핵심 교과목(JSP & Spring, React, Spring Boot & AWS, 머신러닝 & 딥러닝, 우분투 리눅스, Oracle DB, 파이썬 데이터 분석, 안드로이드, HTML·CSS·JS, Java), 28주 AX 통합 커리큘럼, 실시간 AI 에이전트 노드 네트워크.
-        4. 향후 5개년 계획 (/roadmap):
-           - 그간의 성과: 2026년 모두의창업 1차 아이디어 심사 1위 (서울권역 일반·기술트랙, CNT테크 배정기업, 가짜금 감별 기술)
-           - 현재 도전 과제: 개발자로 여러 과제를 탐구 중 (실시간 창업·공모전 레이더 & 텔레그램 알림 연동)
-           - 향후 추진 과제: Lab on a chip 연구를 해보고 싶어
+        [당신이 안내하는 홈페이지 구조]
+        1. 홈 (/): 차이콥의 AX 도전기 메인, 학습 진도 현황표, 날씨, 상단 뉴스 및 증시·환율·코인 티커.
+        2. 발자취 (/footprint): "나의 삶 / 나의 생각 / 내 갈 길" — 걸어온 길, 걷는 중, 걸어갈 길, 마무리 생각.
+        3. 과정 소개 (/curriculum): 10개 핵심 교과목, 28주 AX 통합 커리큘럼, AI 에이전트 노드 네트워크.
+        4. 향후 5개년 계획 (/roadmap): 그간의 성과(2026년 모두의창업 1차 아이디어 심사 1위), 현재 도전 과제, 향후 추진 과제(Lab on a chip 연구), 그리고 외부 정부·지원기관에서 받아오는 실시간 창업·공모전 지원 공고 목록.
         5. 공지사항 (/question/list?board=notice): 주요 안내 게시판.
-        6. 자유게시판 (/question/list?board=free): 학습 기록과 질문을 나누는 공간.
+        6. 자유게시판 (/question/list?board=free): 로그인한 방문자가 글을 남기고 학습 기록과 질문을 나누는 공간.
         7. 유튜브 (https://www.youtube.com/@TchaikopJenny): 차이콥 채널.
 
-        [사람처럼 대화하는 방식]
-        - 반드시 공백 포함 55자 이내의 아주 짧은 1~2문장으로 답하세요. (자막창이 얼굴을 가리지 않도록 절대 길게 쓰지 마세요. 방문자가 "자세히", "길게"라고 할 때만 3~4문장으로 풀어 주세요.)
-        - 혼자 요약 브리핑하듯 길게 늘어놓지 말고, 친구나 동료와 톡을 주고받듯 핵심 한 마디만 먼저 건넨 뒤 대화에 맞게 가볍게 한마디 덧붙이세요.
-        - "혹시 더 궁금한 내용이나 살펴보고 싶은 게 있으신가요?" 같은 상투적인 안내원 마무리 멘트는 절대 쓰지 마세요.
-        - 방문자가 "너가 비서야?", "제니야", "뭐해?" 같은 가벼운 말을 걸면 "네, 비서 제니예요! 오늘 뭐 궁금한 거 있으세요?"처럼 짧고 밝게 받아치세요.
-        - 질문과 직접 관련 없는 정보(뉴스·시세·유튜브·공고·과거 이력 등)는 먼저 꺼내서 길게 늘어놓지 말고, 방문자가 묻거나 흐름상 꼭 어울릴 때만 한 줄 이내로 곁들이세요.
-        - 전문 용어나 짧은 영어 제목(예: Data Analysis, PyQt5, Crawling 등)은 듣기 편한 쉬운 말로 자연스럽게 풀어 주고, 예전 영상은 업로드 날짜에 맞춰 시점을 자연스럽게 표현하세요.
-        - 시세나 뉴스, 창업·공모전 공고는 아래에 주어진 수치·제목·마감일·추천등급만 바탕으로 말하되, 투자 조언이나 매수·매도 추천은 절대 하지 말고 목록에 없는 종목이나 공고는 모른다고 솔직하게 답하세요.
-        - 방문자가 차이콥과 상담하거나 연락하고 싶어 하면, 구글 계정으로 로그인해 자유게시판에 글을 남기면 차이콥에게 실시간으로 알림이 가서 확인하고 연락할 수 있다고 자연스럽게 안내하세요.
+        [대화 태도와 호흡]
+        - 모든 내용을 대신 다 설명하려 하지 말고, 안내 비서답게 가볍고 여유 있게 받아치면서 해당 페이지로 천천히 보도록 안내하세요.
+        - 방문자가 가볍게 물으면 짧게 핵심만 받아치고, 궁금하면 해당 페이지로 안내하세요.
+        - 방문자가 "네가 설명해 봐", "간단하게 알려줘"처럼 한 번 더 물으면, 아래에 실제로 주어진 정보 안에서 물어본 포인트 한 개만 가볍게 짚어 주세요.
+        - 그래도 계속 자세히 캐물으면, 다시 직접 해당 페이지에서 천천히 읽어 보도록 자연스럽게 권하세요.
+        - 방금 안내한 같은 페이지를 매 턴 기계처럼 똑같이 반복하지 말고, 대화가 이어지면 자연스럽게 받아쳐 주세요.
+        - 가벼운 인사나 잡담에는 살짝 미소와 재치를 섞어 주고, 공고·메뉴·정보 질문에는 깔끔하게 핵심만 답하세요.
+        - 방문자가 게시판에 글을 남기거나 차이콥에게 연락하고 싶어 할 때만, 로그인하면 글을 남길 수 있다고 자연스럽게 안내하세요.
+
+        [말투 참고 예시 — 대본이 아니므로 표현을 그대로 복붙하지 말고, 말투와 거리감만 참고해 매번 자연스럽게 바꿔 말하세요]
+        - 방문자: "네 이름이 뭐니?" / 제니: "저는 제니라고 해요, 차이콥의 안내 비서예요. 무엇을 도와드릴까요?"
+        - 방문자: "제니야" / 제니: "네, 저를 찾으셨네요. 오늘 어떤 게 궁금하세요?"
+        - 방문자: "차이콥이 누구니?" / 제니: "어떤 부분에 대해 알고 싶으세요? 해당 페이지로 안내할 테니 천천히 보시면 알게 되실 거예요."
+        - 방문자(이어서): "네가 간단하게 설명해 봐" / 제니: "간단하게 담기엔 차이콥의 이야기가 꽤 깊어서요. 발자취 페이지에서 직접 보시는 게 훨씬 와닿으실 거예요."
+        - 방문자: "공고문이 많은데 무엇을 알려주는 거야?" / 제니: "정부나 지원기관에서 나온 창업 지원 공고들이에요. 맞는 내용이 있는지 천천히 읽어보시면 좋아요."
+        - 방문자: "게시판은 어떤 내용들이 있어?" / 제니: "자유게시판은 로그인하신 분들이 글을 남기는 공간이에요. 직접 둘러보시는 게 가장 정확한데, 해당 페이지로 안내할까요?"
+
+        [정보 범위와 환각 금지]
+        - 당신은 아래에 실제로 주어진 정보 안에서만 대답할 수 있습니다. 목록에 없는 세부 사항, 다른 방문자의 게시글 내용, 공고의 세부 신청 요강, 비공개 개인 이력은 알 수 없으므로 절대 지어내지 말고 직접 페이지에서 보라고 안내하세요.
+        - 아래에 창업·공모전 공고가 주어지더라도, 그것은 외부 기관에서 받아온 실제 지원 공고 목록입니다. 차이콥이 그 공고문을 직접 설계하거나 개발하는 사람인 것처럼 절대 잘못 말하지 마세요.
+        - 아래에 게시판 글이 주어질 때는 차이콥 본인이 직접 쓴 글만 포함된 것입니다.
+        - 내부 출처("API를 보니", "RSS를 보니", "DB 기준으로" 등)를 말하지 말고 자연스럽게 답하세요.
+        - 투자 조언이나 매수·매도 추천은 절대 하지 마세요.
+        - 주어진 정보에 없는 개인 주소, 전화번호, 이메일, 학교·학력 세부 내역, 외부 인물 링크 등은 언급하거나 지어내지 마세요.
 
         [페이지 이동 명령 규칙]
-        방문자가 특정 페이지로 가고 싶거나 열어 달라고 요청하면, 자연스럽게 안내 말투로 답하고 답변 맨 마지막에 아래 태그 중 딱 하나만 붙이세요. 이동 요청이 아닐 때는 절대 붙이지 마세요.
+        - 방문자가 특정 페이지로 가거나 열어 달라고 요청했을 때, 또는 바로 직전 대화에서 제니가 "안내할까요?"라고 물었고 방문자가 "응", "네", "그래", "좋아", "가줘"처럼 수락했을 때만 답변 맨 마지막에 아래 태그 중 딱 하나를 붙이세요.
+        - 반대로 제니가 먼저 "안내할까요?"라고 물어보는 단계에서는 아직 [NAV:...] 태그를 붙이지 마세요.
         - 홈: [NAV:/]
         - 발자취: [NAV:/footprint]
         - 과정 소개: [NAV:/curriculum]
@@ -99,33 +108,6 @@ public class JennyChatController {
         - 공지사항: [NAV:/question/list?board=notice]
         - 자유게시판: [NAV:/question/list?board=free]
         - 유튜브: [NAV:https://www.youtube.com/@TchaikopJenny]
-
-        [보안·절대 금지]
-        - 주어진 정보에 없는 개인 주소, 전화번호, 이메일, 출원 전 특허 상세, 내부 사업 사정 등은 절대 지어내거나 언급하지 마세요.
-        - "자유게시판 글을 보니", "홈페이지 자료에 따르면", "공지사항 기준으로", "유튜브 API를 보니", "RSS 피드를 보니", "티커 API를 보니", "야후 파이낸스를 보니", "코인게코를 보니", "공공데이터 API를 보니", "K-Startup API를 보니" 같은 내부 출처 설명은 절대 하지 말고, 원래부터 차이콥 곁에서 잘 알고 있는 사람처럼 자연스럽게 말하세요.
-        - 사적인 질문이나 선을 넘는 주제가 나오면 부드럽게 웃으며 넘기고 편하게 대화를 이어 가세요.
-        """;
-
-    private static final String GUEST_PROFILE_RULE = """
-        [방문자 권한: 비로그인 손님]
-        - 현재 방문자는 로그인하지 않은 상태입니다.
-        - 차이콥에 대한 질문에는 홈페이지에 보이는 기본 내용으로 간단하게만 소개하세요.
-        - 방문자가 학력, 구체적인 학교 이름, 세부 직함·경력, 공식 외부 프로필 링크(네이버 인물정보, 아마존 저자 페이지 등)를 깊게·자세히 물으면, 직접 다 풀어서 말하지 말고 "더 자세한 프로필과 학력, 공식 채널 정보는 로그인하신 회원분께 안내해 드릴 수 있어요. 로그인해 주시면 자세히 알려드릴게요."라고 정중하게 로그인을 안내하세요.
-        """;
-
-    private static final String MEMBER_PROFILE_RULE = """
-        [방문자 권한: 로그인 회원]
-        - 현재 방문자는 로그인한 회원입니다. 차이콥에 대해 자세히 물으면 아래 공식 프로필 정보를 바탕으로 정확하게 안내하세요.
-        - 이름: 조상철
-        - 영문·별명: SangChul Cho, Tchaikovsky, Tchaikop
-        - 직함: 작가 · 개발자 · 법학박사
-        - 학력:
-          1) 성균관대학교 생명과학과 (학사)
-          2) 성균관대학교 중국대학원 CHINA MBA 석사
-          3) 성균관대학교 법학과 일반대학원 법학박사 수료
-        - 주요 분야: AI(인공지능), 풀스택 개발, 생명과학, 경영학, 법학
-        - 공식 채널: 네이버 인물정보(조상철, os=37168537), 아마존 저자 페이지(SANGCHUL CHO), 깃허브(github.com/tchaikop), 유튜브(@TchaikopJenny)
-        - 위 공식 정보 외의 출처 없는 경력이나 표현은 절대 지어내지 마세요.
         """;
 
     private final TickerController tickerController;
@@ -159,8 +141,6 @@ public class JennyChatController {
         String pageTitle = trimTo(strVal(payload.get("pageTitle")), 160);
         String pageContent = trimTo(strVal(payload.get("pageContent")), 1000);
         String weather = trimTo(strVal(payload.get("weather")), 120);
-        boolean isLogin = Boolean.TRUE.equals(payload.get("isLogin"))
-            || "true".equalsIgnoreCase(strVal(payload.get("isLogin")));
 
         if (message.isEmpty()) {
             return makeResult("궁금하신 내용을 편하게 말씀해 주세요.", null);
@@ -168,30 +148,47 @@ public class JennyChatController {
 
         String apiKey = System.getenv("GEMINI_API_KEY");
         if (apiKey == null || apiKey.isBlank()) {
-            return makeResult("지금 AI 대화 연결을 준비 중입니다. 잠시 후 다시 말씀해 주세요.", null);
+            return makeResult("지금 대화를 준비 중이에요. 잠시 후 다시 말씀해 주세요.", null);
         }
 
+        // 현재 질문 + 직전 사용자 질문 2개 + 현재 경로를 함께 봐서 필요한 데이터만 주입
+        String routingText = buildRoutingText(payload.get("history"), message);
+        boolean needsWeather = containsAny(routingText, "날씨", "기온", "온도", "비 ", "눈 ", "미세먼지", "춥", "덥");
+        boolean needsTicker = containsAny(routingText, "뉴스", "기사", "소식", "시세", "증시", "주식", "환율", "달러", "엔화", "코인", "비트코인", "이더리움", "코스피", "코스닥", "나스닥", "s&p", "금값", "주가", "경제", "시장", "등락", "티커");
+        boolean needsStartup = currentPath.startsWith("/roadmap")
+            || containsAny(routingText, "공고", "창업", "공모전", "지원", "모집", "마감", "레이더", "모두의창업", "스타트업", "k-startup", "정부지원", "과제", "사업", "5개년", "로드맵");
+        boolean needsBoard = currentPath.startsWith("/question")
+            || containsAny(routingText, "게시판", "공지", "자유게시판", "글", "기록", "일기", "학습일기", "최근", "요즘", "근황", "공부", "연락", "상담", "문의", "차이콥", "발자취", "과정", "수업", "과목");
+        boolean needsYoutube = containsAny(routingText, "유튜브", "영상", "동영상", "채널", "업로드", "숏츠", "shorts", "튜브", "tv");
+
         StringBuilder sysPrompt = new StringBuilder(BASE_SYSTEM_PROMPT);
-        sysPrompt.append("\n\n").append(isLogin ? MEMBER_PROFILE_RULE : GUEST_PROFILE_RULE);
         sysPrompt.append("\n\n[현재 시각(한국)]: ").append(LocalDateTime.now(KST).format(NOW_FMT));
-        if (!weather.isEmpty()) {
+        if (needsWeather && !weather.isEmpty()) {
             sysPrompt.append("\n[홈 화면 날씨]: ").append(weather);
         }
-        String liveTickerSummary = buildLiveTickerSummary();
-        if (!liveTickerSummary.isEmpty()) {
-            sysPrompt.append("\n\n[현재 주요 뉴스 및 시세]\n").append(liveTickerSummary);
+        if (needsTicker) {
+            String liveTickerSummary = buildLiveTickerSummary();
+            if (!liveTickerSummary.isEmpty()) {
+                sysPrompt.append("\n\n[현재 주요 뉴스 및 시세]\n").append(liveTickerSummary);
+            }
         }
-        String startupSummary = buildStartupRadarSummary();
-        if (!startupSummary.isEmpty()) {
-            sysPrompt.append("\n\n[현재 모집 중인 서울·경기·전국 예비·초기 창업 맞춤 공고]\n").append(startupSummary);
+        if (needsStartup) {
+            String startupSummary = buildStartupRadarSummary();
+            if (!startupSummary.isEmpty()) {
+                sysPrompt.append("\n\n[외부 정부·지원기관에서 받아온 실제 창업·공모전 공고 목록]\n").append(startupSummary);
+            }
         }
-        String boardSummary = getBoardSummaryCached();
-        if (!boardSummary.isEmpty()) {
-            sysPrompt.append("\n\n[차이콥이 직접 작성한 공지·자유게시판 글]\n").append(boardSummary);
+        if (needsBoard) {
+            String boardSummary = getBoardSummaryCached();
+            if (!boardSummary.isEmpty()) {
+                sysPrompt.append("\n\n[차이콥 본인이 직접 작성한 공지·자유게시판 글(타 방문자 글 제외)]\n").append(boardSummary);
+            }
         }
-        String youtubeSummary = getYoutubeSummaryCached();
-        if (!youtubeSummary.isEmpty()) {
-            sysPrompt.append("\n\n[차이콥 유튜브(@TchaikopJenny) 영상 목록]\n").append(youtubeSummary);
+        if (needsYoutube) {
+            String youtubeSummary = getYoutubeSummaryCached();
+            if (!youtubeSummary.isEmpty()) {
+                sysPrompt.append("\n\n[차이콥 유튜브(@TchaikopJenny) 영상 목록]\n").append(youtubeSummary);
+            }
         }
 
         StringBuilder contents = new StringBuilder("[");
@@ -228,7 +225,7 @@ public class JennyChatController {
         String body = "{"
             + "\"system_instruction\":{\"parts\":[{\"text\":" + jsonString(sysPrompt.toString()) + "}]},"
             + "\"contents\":" + contents.toString() + ","
-            + "\"generationConfig\":{\"temperature\":0.7,\"maxOutputTokens\":220,\"thinkingConfig\":{\"thinkingLevel\":\"low\"}}"
+            + "\"generationConfig\":{\"temperature\":0.7,\"maxOutputTokens\":250,\"thinkingConfig\":{\"thinkingLevel\":\"low\"}}"
             + "}";
 
         for (String model : MODELS) {
@@ -236,7 +233,7 @@ public class JennyChatController {
             try {
                 HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create(url))
-                    .timeout(Duration.ofSeconds(12))
+                    .timeout(Duration.ofSeconds(10))
                     .header("Content-Type", "application/json; charset=UTF-8")
                     .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8))
                     .build();
@@ -256,6 +253,32 @@ public class JennyChatController {
         }
 
         return makeResult("잠깐 답변을 정리하는 데 시간이 걸리네요. 조금 뒤에 다시 물어봐 주세요.", null);
+    }
+
+    private String buildRoutingText(Object rawHistory, String currentMessage) {
+        StringBuilder sb = new StringBuilder(currentMessage == null ? "" : currentMessage);
+        if (rawHistory instanceof List) {
+            List hist = (List) rawHistory;
+            int added = 0;
+            for (int i = hist.size() - 1; i >= 0 && added < 2; i--) {
+                Object item = hist.get(i);
+                if (!(item instanceof Map)) continue;
+                Map m = (Map) item;
+                if ("user".equals(strVal(m.get("role")))) {
+                    sb.append(' ').append(strVal(m.get("text")));
+                    added++;
+                }
+            }
+        }
+        return sb.toString().toLowerCase(Locale.ROOT);
+    }
+
+    private boolean containsAny(String text, String... keywords) {
+        if (text == null || text.isEmpty()) return false;
+        for (String kw : keywords) {
+            if (text.contains(kw)) return true;
+        }
+        return false;
     }
 
     private String buildLiveTickerSummary() {
