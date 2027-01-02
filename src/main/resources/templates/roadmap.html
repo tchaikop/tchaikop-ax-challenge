@@ -68,7 +68,8 @@
             display: block;
         }
 
-        .rm-present-top {
+        .rm-present-top,
+        .rm-future-top {
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 36px;
@@ -79,6 +80,7 @@
             background: #d1fae5;
             border-color: #059669;
             border-left: 6px solid #059669;
+            display: block;
         }
 
         .rm-card.is-reverse .rm-media { order: 2; }
@@ -134,11 +136,15 @@
             margin: 0;
         }
 
-        /* Startup & Competition Live Radar */
+        /* Live Radar Shared Styles */
         .sr-panel {
             margin-top: 26px;
             padding-top: 22px;
             border-top: 1px solid rgba(0, 71, 255, 0.16);
+        }
+
+        .sr-panel.is-lab {
+            border-top-color: rgba(5, 150, 105, 0.24);
         }
 
         .sr-head {
@@ -202,6 +208,17 @@
             white-space: nowrap;
         }
 
+        .sr-lock-tag {
+            font-size: 11.5px;
+            font-weight: 700;
+            color: #065f46;
+            background: rgba(255, 255, 255, 0.85);
+            border: 1px solid rgba(5, 150, 105, 0.35);
+            padding: 3px 9px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+
         .sr-tg-pill {
             display: inline-flex;
             align-items: center;
@@ -240,6 +257,7 @@
             border: 1px solid rgba(148, 163, 184, 0.25);
             box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
             text-decoration: none;
+            cursor: pointer;
             transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
         }
 
@@ -252,6 +270,11 @@
             transform: translateY(-1px);
             border-color: rgba(0, 71, 255, 0.45);
             box-shadow: 0 6px 14px rgba(0, 71, 255, 0.1);
+        }
+
+        .sr-panel.is-lab .sr-row:hover {
+            border-color: rgba(5, 150, 105, 0.55);
+            box-shadow: 0 6px 14px rgba(5, 150, 105, 0.12);
         }
 
         .sr-row-main {
@@ -280,6 +303,7 @@
         .sr-pill.is-urgent { background: #f97316; }
         .sr-pill.is-open { background: #2563eb; }
         .sr-pill.is-new { background: #475569; }
+        .sr-panel.is-lab .sr-pill.is-open { background: #059669; }
 
         .sr-rec {
             flex: 0 0 auto;
@@ -418,10 +442,20 @@
         [data-theme="dark"] .sr-panel {
             border-top-color: rgba(147, 197, 253, 0.25);
         }
+        body.dark-mode .sr-panel.is-lab,
+        [data-theme="dark"] .sr-panel.is-lab {
+            border-top-color: rgba(52, 211, 153, 0.28);
+        }
         body.dark-mode .sr-tag,
         [data-theme="dark"] .sr-tag {
             background: rgba(15, 23, 42, 0.55);
             color: #cbd5e1;
+        }
+        body.dark-mode .sr-lock-tag,
+        [data-theme="dark"] .sr-lock-tag {
+            background: rgba(15, 23, 42, 0.72);
+            border-color: rgba(52, 211, 153, 0.45);
+            color: #6ee7b7;
         }
         body.dark-mode .sr-tg-pill,
         [data-theme="dark"] .sr-tg-pill {
@@ -488,7 +522,8 @@
                 gap: 20px;
                 padding: 20px;
             }
-            .rm-present-top {
+            .rm-present-top,
+            .rm-future-top {
                 grid-template-columns: 1fr;
                 gap: 20px;
             }
@@ -579,12 +614,35 @@
             </article>
 
             <article class="rm-card is-future is-reverse">
-                <div class="rm-media">
-                    <img src="https://cdn.jsdelivr.net/gh/tchaikop/tchaikop-ax-challenge@master/src/main/resources/static/img/roadmap/next-lab.gif" alt="Lab on a chip 연구를 해보고 싶어">
+                <div class="rm-future-top">
+                    <div class="rm-media">
+                        <img src="https://cdn.jsdelivr.net/gh/tchaikop/tchaikop-ax-challenge@master/src/main/resources/static/img/roadmap/next-lab.gif" alt="Lab on a chip 연구를 해보고 싶어">
+                    </div>
+                    <div class="rm-body">
+                        <span class="rm-badge">향후 추진 과제</span>
+                        <h2 class="rm-title">Lab on a chip 연구를 해보고 싶어</h2>
+                    </div>
                 </div>
-                <div class="rm-body">
-                    <span class="rm-badge">향후 추진 과제</span>
-                    <h2 class="rm-title">Lab on a chip 연구를 해보고 싶어</h2>
+
+                <div class="sr-panel is-lab" aria-label="실시간 연구실 및 대학원 입학 레이더">
+                    <div class="sr-head">
+                        <div class="sr-head-left">
+                            <span class="sr-live-pill"><span class="sr-live-dot"></span>LIVE</span>
+                            <span class="sr-title">실시간 연구실·박사과정 입학 레이더</span>
+                            <span class="sr-tag">#Lab on a chip · 2027 후기</span>
+                            <span id="lab-lock-tag" class="sr-lock-tag">일부 비공개</span>
+                        </div>
+                        <span class="sr-tg-pill">
+                            <svg class="sr-tg-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <circle cx="12" cy="12" r="12" fill="#0ea5e9"/>
+                                <path d="M17.3 7.2L6.2 11.5c-.7.3-.7 1.3 0 1.6l2.8.9 1.1 3.3c.2.5.8.6 1.2.2l1.6-1.5 3.1 2.2c.5.3 1.1.1 1.2-.5l1.7-9.3c.1-.7-.5-1.3-1.2-1.2z" fill="#ffffff"/>
+                            </svg>
+                            Telegram 알림 연동
+                        </span>
+                    </div>
+                    <div id="lab-rows" class="sr-rows">
+                        <div class="sr-empty">실시간 연구실·대학원 입학 공고를 불러오는 중...</div>
+                    </div>
                 </div>
             </article>
         </section>
@@ -734,6 +792,82 @@
                 })
                 .catch(function () {
                     renderMessage("잠시 후 다시 확인해 주세요.");
+                });
+        })();
+
+        (function () {
+            const box = document.getElementById("lab-rows");
+            const lockTag = document.getElementById("lab-lock-tag");
+            if (!box) return;
+
+            function renderLabMessage(text) {
+                box.innerHTML = "";
+                const div = document.createElement("div");
+                div.className = "sr-empty";
+                div.textContent = text;
+                box.appendChild(div);
+            }
+
+            fetch("/api/lab-radar")
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (data) {
+                    if (!data || !Array.isArray(data.items) || data.items.length === 0) {
+                        renderLabMessage("현재 연구실·대학원 입학 공고를 확인하고 있습니다.");
+                        return;
+                    }
+
+                    const isAdmin = Boolean(data.isAdmin);
+                    if (lockTag) {
+                        lockTag.textContent = isAdmin ? "관리자 전체보기" : "일부 비공개";
+                    }
+
+                    const frag = document.createDocumentFragment();
+                    data.items.forEach(function (item) {
+                        const a = document.createElement("a");
+                        a.className = "sr-row";
+                        const href = item.url || "";
+                        if (isAdmin && (href.startsWith("http://") || href.startsWith("https://"))) {
+                            a.href = href;
+                            a.target = "_blank";
+                            a.rel = "noopener noreferrer";
+                        } else {
+                            a.href = "javascript:void(0)";
+                            a.addEventListener("click", function (e) {
+                                e.preventDefault();
+                                alert("차이콥 외엔 직접 갈 수 없습니다");
+                            });
+                        }
+
+                        const main = document.createElement("div");
+                        main.className = "sr-row-main";
+
+                        const pill = document.createElement("span");
+                        const bType = item.badgeType || "new";
+                        pill.className = "sr-pill is-" + (bType === "urgent" ? "urgent" : (bType === "open" ? "open" : "new"));
+                        pill.textContent = item.badge || "공지";
+                        main.appendChild(pill);
+
+                        const title = document.createElement("span");
+                        title.className = "sr-row-title";
+                        title.textContent = item.title || "";
+                        main.appendChild(title);
+
+                        const meta = document.createElement("span");
+                        meta.className = "sr-row-meta";
+                        const org = item.org || "비공개";
+                        const dt = item.dateText || "상시";
+                        meta.textContent = org + " · " + dt;
+
+                        a.appendChild(main);
+                        a.appendChild(meta);
+                        frag.appendChild(a);
+                    });
+
+                    box.innerHTML = "";
+                    box.appendChild(frag);
+                })
+                .catch(function () {
+                    renderLabMessage("잠시 후 다시 확인해 주세요.");
                 });
         })();
     </script>
